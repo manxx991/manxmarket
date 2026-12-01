@@ -2,16 +2,16 @@
 
 MANXMARKET adalah aplikasi web kasir (POS) untuk penjualan ritel dan grosir. Kasir mencatat penjualan, stok berkurang saat transaksi selesai, dan aturan harga grosir berlaku berdasarkan jumlah barang. Owner dapat memantau laporan dan akun, petugas gudang mengelola persediaan, sedangkan pembeli terdaftar melihat riwayat belanja serta piutangnya.
 
-README ini menjelaskan aplikasi Laravel dalam repositori ini. Dokumen `docs/PRD.md` memuat rancangan lebih luas, tetapi sebagian nama berkas dan alurnya berasal dari versi PHP lama; gunakan rute dan instruksi di sini untuk versi Laravel saat ini.
+README ini merangkum aplikasi Laravel pada source yang tersedia. `docs/PRD.md` berisi rancangan lama, sedangkan `docs/Manual_Book_MANXMARKET.md` adalah panduan instalasi dan penggunaan yang mengikuti perilaku source saat ini. Gunakan keduanya dengan memeriksa fitur dan versi pada source, bukan menganggap seluruh rancangan lama sudah tersedia.
 
 ## Spesifikasi
 
 | Komponen | Spesifikasi |
 | --- | --- |
-| Aplikasi | Laravel 13, PHP `^8.3` |
+| Aplikasi | Laravel Framework `^13.0`, PHP `^8.3`; lock yang diperiksa: Laravel Framework `v13.44.1` |
 | Basis data operasional | MySQL; migrasi tersedia di `database/migrations/` |
 | Antarmuka | Blade, Tailwind CSS, Vite, dan JavaScript |
-| Dependensi | Composer 2 dan Node.js/npm; CI menggunakan Node.js 24 |
+| Dependensi | Composer 2 dan Node.js/npm; CI membangun dengan Node.js 24 |
 | Akses | Browser desktop atau seluler; tersedia tema terang dan gelap |
 | Gambar produk | JPG, PNG, atau WebP, maksimal 2 MB per unggahan |
 | Struk | Cetak dari browser dengan pilihan kertas thermal 58 mm atau 80 mm |
@@ -86,20 +86,27 @@ Kasir hanya dapat mendaftarkan akun `pembeli` dari POS. Akun baru tersebut menda
 
 ## Persyaratan instalasi
 
-- PHP 8.3 atau lebih baru, beserta ekstensi umum Laravel (`mbstring`, `openssl`, `pdo_mysql`, `fileinfo`, `xml`, `curl`). Untuk pengujian SQLite, sediakan `pdo_sqlite`.
+- PHP 8.3 atau lebih baru, beserta ekstensi Laravel dan driver database yang dipilih (`pdo_mysql` untuk MySQL). Untuk pengujian, sediakan `pdo_sqlite`. Pastikan versi PHP di CLI, Composer, dan web server sama-sama memenuhi syarat proyek.
 - Composer 2, Node.js dan npm. Node.js 24 dipakai dalam konfigurasi CI proyek.
 - Server MySQL dan sebuah basis data kosong khusus aplikasi. Contoh di bawah memakai MySQL 8.x.
 - Web server yang mengarah ke direktori `public/`, atau server pengembangan Laravel (`php artisan serve`). Printer thermal dan payload QRIS merchant diperlukan hanya bila fitur terkait dipakai.
 
 ## Instalasi lokal dari awal
 
-Contoh perintah shell berikut dapat dijalankan di Git Bash, macOS, atau Linux. Jika sumber sudah tersedia sebagai arsip, lewati `git clone` dan masuk ke direktori proyek.
+Contoh berikut memakai shell POSIX seperti Git Bash, macOS, atau Linux. Jalankan perintah dari root proyek yang disediakan administrator.
 
-1. Ambil sumber dan pasang dependensi sesuai lockfile.
+1. Dapatkan source dan identitas release dari administrator. Working copy ini tidak memiliki metadata Git untuk memastikan URL repository, branch, atau commit. Pastikan PHP CLI yang dipakai Composer dan Artisan adalah 8.3 atau lebih baru sebelum memasang dependensi.
 
    ```bash
-   git clone https://github.com/manxx991/manxmarket.git
    cd manxmarket
+   php -v
+   composer --version
+   node --version
+   ```
+
+   Hentikan proses jika `php -v` menunjukkan versi di bawah 8.3. Pilih PHP CLI yang memenuhi batas `composer.json` sebelum memasang dependensi atau menjalankan Artisan. Setelah itu, pasang paket sesuai lockfile:
+
+   ```bash
    composer install
    npm ci
    ```
@@ -114,7 +121,7 @@ Contoh perintah shell berikut dapat dijalankan di Git Bash, macOS, atau Linux. J
    CREATE DATABASE manxmarket_local CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    ```
 
-   Di Windows PowerShell, gunakan `Copy-Item .env.example .env` sebagai pengganti `cp`.
+   Di Windows PowerShell, gunakan `Copy-Item .env.example .env` sebagai pengganti `cp`. Jangan lanjut ke perintah Artisan bila `php -v` menunjukkan versi di bawah 8.3; pilih PHP CLI yang memenuhi kebutuhan Composer dan cocok dengan PHP pada web server.
 
 3. Sesuaikan nilai berikut di `.env` dengan koneksi MySQL milik Anda. Nilai dalam tanda `<...>` adalah contoh tempat mengisi, bukan kredensial bawaan.
 
@@ -151,7 +158,7 @@ Contoh perintah shell berikut dapat dijalankan di Git Bash, macOS, atau Linux. J
    php artisan db:seed
    ```
 
-   Seeder membuat akun dengan username `owner`, `kasir`, `gudang`, dan `pembeli` bila belum ada. **Keempat akun baru memakai kata sandi seed yang sama; akun pembeli seed memiliki plafon kredit 10.000.000.** Jangan biarkan akun contoh dan kata sandi bersama ini dipakai di lingkungan nyata. Siapkan kredensial dan batas kredit yang sesuai sebelum memberi akses kepada pengguna. Seeder tidak mengubah kata sandi akun yang sudah ada.
+   **Contoh login Owner untuk instalasi lokal:** username `owner`; password adalah nilai `SEED_DEFAULT_PASSWORD` yang Anda tetapkan sebelum menjalankan seeder. Proyek tidak menetapkan satu password bawaan. Seeder membuat akun `owner`, `kasir`, `gudang`, dan `pembeli` bila belum ada; keempat akun baru memakai kata sandi seed yang sama. Akun pembeli seed memiliki plafon kredit 10.000.000. Jangan gunakan password seed bersama ini di lingkungan nyata. Seeder tidak mengubah kata sandi akun yang sudah ada, dan mengganti `SEED_DEFAULT_PASSWORD` setelah seeding tidak mengganti password mereka.
 
 6. Jalankan server pengembangan dan buka `http://127.0.0.1:8000/login`.
 
@@ -161,25 +168,25 @@ Contoh perintah shell berikut dapat dijalankan di Git Bash, macOS, atau Linux. J
 
    Masuk dengan akun yang telah dibuat. Bila memakai Apache/Nginx atau Laragon, arahkan document root virtual host ke folder `public/` dan sesuaikan `APP_URL` dengan alamat situs. Jangan gunakan `php artisan serve` sebagai server produksi.
 
-### Memulihkan database dari backup
+### Menggunakan ekspor database lokal (alternatif instalasi baru)
 
-Backup database dan foto unggahan adalah data operasional yang dikelola terpisah dan tidak disertakan di repository ini. Pulihkan backup hanya ke database tujuan yang kosong dan telah diverifikasi; jangan impor ke database yang sudah berisi transaksi.
+Folder kerja ini memuat `database/backups/db_manxmarket.sql`. Pemeriksaan struktur menemukan tabel aplikasi, data untuk pengguna, transaksi, produk, piutang, pengaturan toko, serta enam catatan migration. Pemeriksaan ini tidak membuktikan dump sesuai dengan source atau migration release lain. Dump dikecualikan oleh `.gitignore`, tidak tersedia otomatis setelah clone, dan dapat memuat data sensitif. Administrator harus memverifikasi asal serta isi dump sebelum menyetujui pemakaiannya. **Jangan impor ke database berisi data:** gunakan database MySQL kosong dan atur `DB_DATABASE` sesuai target.
 
-Setelah database kosong, `.env`, dan dependensi disiapkan, impor backup privat melalui phpMyAdmin atau klien MySQL. Jangan unggah dump atau kredensial ke GitHub.
+Gunakan alur ini sebagai pengganti langkah 4 dan 5 instalasi database baru di atas. Setelah dependensi terpasang dan `.env` dikonfigurasi, pilih salah satu cara impor berikut.
 
 #### Melalui phpMyAdmin
 
-1. Jalankan layanan MySQL. Buka phpMyAdmin pada hosting atau server Anda dan login dengan akun database yang berwenang.
+1. Jalankan MySQL. Buka phpMyAdmin dari menu Laragon jika tersedia, atau dari alamat phpMyAdmin pada instalasi Anda. Login dengan akun MySQL yang berhak membuat database dan mengimpor data.
 2. Di tab **Basis data**, buat database kosong `manxmarket_local` jika belum dibuat pada langkah 2 instalasi. Jika sudah ada, pilih database tersebut dari panel kiri. Pastikan database tujuan kosong dan namanya sama dengan `DB_DATABASE` di `.env`.
-3. Pada halaman database tujuan, buka tab **Impor**. Pilih file backup privat dari komputer atau penyimpanan aman Anda.
-4. Biarkan format **SQL**, lalu klik **Impor** atau **Kirim** di bagian bawah halaman. Tunggu pesan keberhasilan; di tab **Struktur**, pastikan tabel `users`, `products`, dan `migrations` muncul. Jika impor gagal di tengah proses, jangan langsung mengulang pada database yang sudah terisi sebagian; periksa kesalahannya dan ulangi hanya pada database tujuan baru yang kosong.
+3. Pada halaman database tujuan, buka tab **Impor**. Klik **Pilih File** dan pilih `database/backups/db_manxmarket.sql`, jika administrator menyediakannya.
+4. Biarkan format **SQL**, lalu klik **Impor** atau **Kirim**. Tunggu pesan keberhasilan, lalu periksa tabel `users`, `products`, dan `migrations`. Jika impor berhenti di tengah proses, jangan mengulang pada database yang terisi sebagian. Selidiki kesalahan dan gunakan database tujuan kosong baru setelah administrator menyetujuinya.
 
 #### Melalui terminal (alternatif)
 
 Jalankan dari root proyek. Ganti `NAMA_USER_DB` dengan username MySQL Anda; `mysql -p` meminta kata sandi tanpa menaruhnya pada baris perintah:
 
 ```bash
-mysql -h DB_HOST -u DB_USER -p DB_DATABASE < /path/to/private-backup.sql
+mysql -h 127.0.0.1 -u NAMA_USER_DB -p manxmarket_local < database/backups/db_manxmarket.sql
 ```
 
 Setelah impor berhasil melalui salah satu cara di atas, jalankan:
@@ -189,9 +196,9 @@ php artisan config:clear
 npm run build
 ```
 
-Ganti placeholder perintah dengan konfigurasi server Anda. Impor dump yang memuat schema, migrations, dan data tidak perlu diikuti `migrate` atau `db:seed`. Pertahankan `APP_KEY` asal jika data terenkripsi perlu dibaca. Pulihkan foto unggahan secara terpisah; dump SQL tidak memuat file gambar. Gunakan akun database khusus aplikasi, bukan `root`.
+Ganti `manxmarket_local` dengan nama database tujuan jika berbeda. Jika klien `mysql` tidak tersedia di `PATH`, gunakan executable MySQL dari instalasi Anda sendiri. **Lewati `php artisan migrate` dan `php artisan db:seed` pada alur impor ini** karena dump tersebut menyertakan skema, data, dan baris migration. Login menggunakan kredensial dari database asal; `SEED_DEFAULT_PASSWORD` tidak mengganti kata sandi akun yang diimpor. Untuk instalasi baru dengan `.env` yang masih kosong `APP_KEY`-nya, jalankan `php artisan key:generate`; jika memulihkan instalasi lama dengan data terenkripsi, pertahankan `APP_KEY` aslinya secara aman, bukan membuat kunci baru. Salin juga gambar unggahan dari instalasi asal karena dump SQL tidak memuat berkas gambar. Jalankan `php artisan storage:link` hanya jika masih ada gambar lama di `storage/app/public/`.
 
-File SQL operasional tidak dipublikasikan bersama source code.
+File SQL ini diabaikan oleh `.gitignore`, sehingga tidak tersedia otomatis dari repository. Salin secara privat jika administrator menyediakan dump yang sesuai; jangan commit karena dapat memuat data pengguna.
 
 Gambar produk baru disimpan di `public/assets/produk/`; pastikan direktori ini dapat ditulisi oleh proses PHP. Gambar dari versi lama di `storage/app/public/` memerlukan `php artisan storage:link`. Jika memindahkan instalasi, pindahkan berkas unggahan dan data MySQL secara terpisah; keduanya bukan bagian dari kode Git.
 
@@ -239,9 +246,15 @@ npm run build
 
 `phpunit.xml` mengatur pengujian memakai SQLite `:memory:` dan konfigurasi cache khusus tes. Pastikan ekstensi `pdo_sqlite` aktif; jangan mengganti target pengujian ke basis data operasional. Saat mengubah Blade, jalankan `php artisan view:clear`. Untuk pengembangan aset dengan pemantauan perubahan, jalankan `npm run dev` di terminal lain saat server Laravel berjalan.
 
+### Hasil screening fitur, 1 Desember 2026
+
+Pemeriksaan desktop lokal mencakup pencarian dan keranjang POS beserta harga grosir, pencarian transaksi, ringkasan piutang, portal pembeli dan riwayat cicilan, katalog/mutasi/kategori inventaris, daftar akun dan formulir tambah akun (dibuka lalu dibatalkan), tampilan pengaturan dan simulasi QRIS, serta tampilan laporan. Alur yang dicoba berjalan; ini bukan bukti bahwa seluruh fitur bebas bug. Checkout, pembayaran piutang, void, perubahan stok atau akun, dan penyimpanan pengaturan tidak dikirim karena akan mengubah data.
+
+Suite PHPUnit dijalankan dengan PHP 8.3.37: **145 test, 188 assertion, 125 gagal**. Salah satu test login menerima 404 untuk `GET /login`, walaupun `php artisan route:list` mendaftarkan 35 rute termasuk `/login`. Penyebab perbedaan antara request test dan daftar rute belum diketahui dan perlu diperiksa sebelum suite dinyatakan lulus. Hasil ini mencatat kondisi saat screening, bukan klaim bahwa seluruh alur aplikasi live gagal.
+
 ## Cadangan data dan catatan operasional
 
-`backup.bat` adalah contoh skrip cadangan lokal; lokasi `mysqldump`, akun database, direktori cadangan, dan tujuan offsite perlu disesuaikan dengan lingkungan Anda. Skrip tidak otomatis terjadwal. Simpan backup di luar web root dengan akses terbatas, uji pemulihan ke database terpisah, dan cadangkan gambar unggahan secara terpisah.
+Ekspor manual `database/backups/db_manxmarket.sql` berbeda dari keluaran `backup.bat`. Skrip menetapkan lokasi `mysqldump`, database `db_manxmarket`, user `root`, folder lokal `D:\laragon\backups\db_manxmarket\`, folder OneDrive pada profil pengguna tertentu, dan retensi tujuh hari secara hardcoded. Skrip tidak meminta password secara interaktif. Jangan jalankan di mesin lain sebelum administrator memeriksa target database, mengamankan akses, dan mengganti semua path/koneksi. **Skrip tidak terjadwal otomatis.** Jadwalkan terpisah, simpan backup di luar web root dengan akses terbatas, dan uji pemulihan ke database kosong terisolasi. Cadangkan gambar produk secara terpisah.
 
 Jangan unggah `.env`, dump SQL, atau berkas cadangan berisi data pelanggan ke repositori. Untuk penggunaan publik, periksa konfigurasi sesi, HTTPS, hak akses berkas, dan integrasi merchant sebelum membuka aplikasi ke jaringan. Fitur pergantian role tersedia bagi Owner dan dapat membuka sesi akun aktif lain; batasi akses akun Owner.
 

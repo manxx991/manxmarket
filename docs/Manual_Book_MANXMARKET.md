@@ -4,21 +4,21 @@
 
 | Informasi dokumen | Keterangan |
 | --- | --- |
-| Status | Draf 0.2 — disesuaikan dengan source code pada 26 November 2026; perlu diuji pada penerapan toko |
+| Status | Draf 0.8, disesuaikan dengan source dan screening desktop lokal pada 1 Desember 2026; perlu uji lanjut |
 | Nama aplikasi | MANXMARKET POS & Grosir System |
 | Jenis aplikasi | Aplikasi web |
 | Pengguna | Owner, kasir, petugas gudang, pembeli, administrator |
-| Versi aplikasi | Belum dicantumkan pada source code yang diperiksa |
+| Versi aplikasi | Laravel Framework `^13.0`; PHP `^8.3` |
 
-> **Catatan penyuntingan:** Ganti alamat server, nama toko, nama petugas, dan informasi lain yang masih umum setelah penerapan. Jangan memasukkan password, API key, atau rahasia konfigurasi ke dalam manual. Gambar pada dokumen ini masih berupa tempat untuk screenshot. Ikuti daftar pengambilan screenshot di bagian Daftar Gambar.
+> **Catatan:** Working copy ini tidak memiliki metadata Git, sehingga URL repository, branch, dan commit tidak dapat dipastikan. Konfirmasikan alamat server dan identitas toko dengan administrator. Jangan memasukkan password, API key, atau rahasia konfigurasi. Screenshot masih placeholder; screening lokal bukan pengganti uji penerimaan pada deployment toko.
 
 ## PRAKATA
 
-Manual book ini menjelaskan cara memasang, menjalankan, dan menggunakan MANXMARKET. Panduan disusun dari source code proyek, termasuk rute, controller, tampilan, konfigurasi, migration, seeder, dan README.
+Manual ini menjelaskan pemasangan dan penggunaan MANXMARKET berdasarkan source yang tersedia, termasuk rute, controller, tampilan, konfigurasi, migration, seeder, skrip startup, skrip backup, serta README. Working copy tidak memiliki metadata Git; URL repository, branch, dan commit belum diverifikasi.
 
-MANXMARKET membantu toko mencatat transaksi kasir, mengelola produk dan stok, mencatat pembayaran piutang, serta melihat laporan. Aplikasi menyediakan halaman berbeda sesuai peran akun. Pengguna hanya perlu mengikuti bagian yang sesuai dengan tugasnya.
+MANXMARKET mencatat transaksi kasir, produk dan stok, pembayaran piutang, serta laporan. `composer.json` menetapkan Laravel Framework `^13.0` dan PHP `^8.3`; `composer.lock` mengunci Laravel Framework `v13.44.1` pada source yang diperiksa. PHPUnit untuk screening ini dijalankan dengan PHP XAMPP 8.3.37; PHP CLI default yang mula-mula terdeteksi adalah 8.1.10 dan tidak memenuhi syarat proyek. Gunakan PHP 8.3 atau lebih baru untuk Composer, Artisan, dan web server.
 
-Dokumen ini masih berupa draf. Administrator perlu menyesuaikan petunjuk instalasi dengan hosting yang dipakai dan mengambil screenshot dari versi aplikasi yang akan digunakan. Sebelum membuka aplikasi untuk pemakaian toko, uji alur transaksi dan pastikan pencadangan database dapat dipulihkan.
+Dokumen ini masih berupa draf. Screening desktop lokal pada 1 Desember 2026 mencakup alur baca utama dan simulasi QRIS; belum ada bug terkonfirmasi pada alur yang dicoba. Namun, 125 dari 145 test PHPUnit gagal dengan respons 404, termasuk `GET /login`; penyebabnya belum diketahui. Alur transaksi yang mengubah data belum dijalankan. Administrator tetap perlu menguji alur tersebut dan memvalidasi panduan pada deployment yang akan dipakai.
 
 ## DAFTAR ISI
 
@@ -26,53 +26,46 @@ Dokumen ini masih berupa draf. Administrator perlu menyesuaikan petunjuk instala
 - [Daftar Isi](#daftar-isi)
 - [Daftar Gambar](#daftar-gambar)
 - [Bab 1 Pendahuluan](#bab-1-pendahuluan)
+- [1.7 Alur operasional](#17-alur-operasional)
 - [Bab 2 Instalasi dan Konfigurasi](#bab-2-instalasi-dan-konfigurasi)
 - [Bab 3 Petunjuk Penggunaan Program](#bab-3-petunjuk-penggunaan-program)
 - [Bab 4 Penutup](#bab-4-penutup)
 - [Daftar Pustaka](#daftar-pustaka)
 - [Lampiran A: Panduan Screenshot](#lampiran-a-panduan-screenshot)
+- [Lampiran B: Daftar Pemeriksaan Operator dan Keamanan](#lampiran-b-daftar-pemeriksaan-operator-dan-keamanan)
+- [Riwayat Revisi](#riwayat-revisi)
 
-> Nomor halaman belum dicantumkan karena dokumen masih berformat Markdown dan belum memiliki tata letak halaman tetap.
+> Nomor halaman tidak dicantumkan karena dokumen ini berformat Markdown.
 
 ## DAFTAR GAMBAR
 
-Daftar berikut adalah urutan gambar yang perlu dimasukkan setelah screenshot tersedia. Simpan berkas gambar di `docs/images/manual/` atau ubah jalur pada tautan gambar bila Anda memilih folder lain.
+Daftar gambar memuat flowchart operasional dan placeholder screenshot. Tambahkan screenshot aplikasi hanya setelah aplikasi dijalankan dengan data uji dan semua data pribadi disamarkan.
 
-| Nomor | Judul gambar | Halaman/modul | Berkas yang disarankan |
-| --- | --- | --- | --- |
-| 1 | Halaman login MANXMARKET | Login | `01-login.png` |
-| 2 | Halaman laporan dan analitik owner | Owner | `02-owner-laporan.png` |
-| 3 | Halaman POS dan keranjang belanja | Kasir | `03-kasir-pos.png` |
-| 4 | Pilihan pembayaran pada halaman POS | Kasir | `04-kasir-pembayaran.png` |
-| 5 | Daftar dan detail transaksi | Owner/Kasir | `05-riwayat-transaksi.png` |
-| 6 | Halaman buku piutang | Owner/Kasir | `06-buku-piutang.png` |
-| 7 | Halaman inventaris dan katalog produk | Owner/Gudang | `07-inventaris-produk.png` |
-| 8 | Form tambah atau edit produk | Owner/Gudang | `08-form-produk.png` |
-| 9 | Form mutasi atau opname stok | Owner/Gudang | `09-penyesuaian-stok.png` |
-| 10 | Halaman manajemen akun dan peran | Owner | `10-manajemen-akun.png` |
-| 11 | Halaman pengaturan toko | Owner | `11-pengaturan-toko.png` |
-| 12 | Portal pembeli | Pembeli | `12-portal-pembeli.png` |
+| Nomor | Halaman/modul | Berkas |
+| --- | --- | --- |
+| 1 | Login | `01-login.png` |
+| 2 | Laporan owner | `02-owner-laporan.png` |
+| 3 | POS dan keranjang | `03-kasir-pos.png` |
+| 4 | Pembayaran POS | `04-kasir-pembayaran.png` |
+| 5 | Riwayat transaksi | `05-riwayat-transaksi.png` |
+| 6 | Buku piutang | `06-buku-piutang.png` |
+| 7 | Inventaris | `07-inventaris-produk.png` |
+| 8 | Form produk | `08-form-produk.png` |
+| 9 | Penyesuaian stok | `09-penyesuaian-stok.png` |
+| 10 | Manajemen akun | `10-manajemen-akun.png` |
+| 11 | Pengaturan toko | `11-pengaturan-toko.png` |
+| 12 | Portal pembeli | `12-portal-pembeli.png` |
+| 13 | Flowchart alur operasional | `flowchart-manxmarket.svg` |
 
-### Cara menambahkan gambar
+Screenshot belum dilampirkan. Panduan pengambilannya ada di [Lampiran A](#lampiran-a-panduan-screenshot).
 
-1. Ambil screenshot pada aplikasi yang sudah berjalan, bukan dari mockup.
-2. Gunakan data contoh. Samarkan nama, nomor telepon, alamat, nomor nota, QRIS, dan informasi pelanggan yang sebenarnya.
-3. Pangkas gambar agar hanya menampilkan halaman atau dialog yang sedang dijelaskan. Pastikan tulisan dan angka tetap terbaca.
-4. Simpan gambar dengan nama pada tabel di atas ke `docs/images/manual/`.
-5. Pada subbab terkait, ganti catatan tempat gambar dengan format Markdown berikut:
-
-   ```md
-   ![Halaman login MANXMARKET](images/manual/01-login.png)
-   *Gambar 1. Halaman login MANXMARKET.*
-   ```
-
-6. Perbarui nomor dan judul pada Daftar Gambar bila urutannya berubah.
+> Nomor halaman belum dicantumkan karena dokumen masih berformat Markdown dan belum memiliki tata letak halaman tetap.
 
 ## BAB 1 PENDAHULUAN
 
 ### 1.1 Deskripsi program
 
-MANXMARKET adalah aplikasi web untuk operasional kasir dan pengelolaan grosir. Aplikasi menyimpan data pengguna, produk, transaksi, stok, pembayaran piutang, dan pengaturan toko pada database. Setelah login, halaman awal mengikuti peran akun: owner diarahkan ke laporan, kasir ke POS, gudang ke inventaris, dan pembeli ke portal.
+MANXMARKET adalah aplikasi web untuk operasional kasir dan pengelolaan grosir. Aplikasi menyimpan data pengguna, produk, transaksi, stok, pembayaran piutang, dan pengaturan toko pada database. Setelah login, halaman awal mengikuti peran akun: owner diarahkan ke laporan, kasir ke POS, gudang ke inventaris, dan pembeli ke portal. Source saat ini menggunakan Laravel 13 dan mensyaratkan PHP 8.3 atau lebih baru.
 
 ### 1.2 Tujuan dan manfaat
 
@@ -90,7 +83,7 @@ MANXMARKET dibuat untuk membantu pengguna:
 
 | Peran | Penggunaan utama | Akses yang tersedia |
 | --- | --- | --- |
-| Owner | Mengawasi kegiatan toko | Laporan, POS, transaksi, piutang, inventaris, akun, pengaturan, dan portal pembeli |
+| Owner | Mengawasi kegiatan toko | Laporan, POS, transaksi, piutang, inventaris, akun, pengaturan, portal pembeli, dan endpoint pergantian sesi yang dibatasi ke owner |
 | Kasir | Melayani transaksi pelanggan | POS, transaksi, pembayaran piutang, dan pendaftaran pembeli dari POS |
 | Gudang | Mengelola barang dan persediaan | Produk, kategori, mutasi stok, opname, dan riwayat stok |
 | Pembeli | Melihat informasi akun belanja | Portal, saldo/tagihan, riwayat belanja, dan katalog |
@@ -99,12 +92,12 @@ MANXMARKET dibuat untuk membantu pengguna:
 
 | Komponen | Teknologi atau acuan source |
 | --- | --- |
-| Bahasa dan framework server | PHP 8.3 atau lebih baru sesuai batas `composer.json`, Laravel 13 |
-| Database | MySQL 8.x sesuai README proyek |
+| Bahasa dan framework server | PHP `^8.3`, Laravel Framework `^13.0` (`composer.json`) |
+| Database | MySQL; README memakai MySQL 8.x sebagai acuan. Versi database deployment perlu dikonfirmasi administrator. |
 | Tampilan | Blade, HTML, CSS, Tailwind CSS, JavaScript |
 | Pengelolaan aset | Vite dan npm, untuk membangun ulang aset frontend |
 | Autentikasi | Login berbasis sesi Laravel |
-| Server lokal untuk pengembangan | Laragon, `php artisan serve`, atau `start.bat` pada Windows |
+| Server lokal untuk pengembangan | Apache/Laragon, `php artisan serve`, atau `start.bat` pada Windows. `start.bat` hanya bind ke `127.0.0.1:8000`. |
 
 ### 1.5 Fitur-fitur yang tersedia
 
@@ -120,14 +113,22 @@ MANXMARKET dibuat untuk membantu pengguna:
 | Piutang | Melihat tagihan, sisa utang, jatuh tempo, cicilan, dan riwayat pembayaran |
 | Laporan | Menampilkan ringkasan penjualan dan menyediakan ekspor CSV untuk owner |
 | Manajemen pengguna | Owner dapat membuat akun dengan peran yang tersedia dan mengubah status aktif akun |
-| Pengaturan toko | Menyimpan identitas toko, teks footer struk, dan data payload QRIS |
+| Pengaturan toko | Menyimpan identitas toko, footer struk, payload QRIS, dan nilai hari tempo bawaan. Checkout saat ini menggunakan 14 hari sebagai nilai awal. |
 | Portal pembeli | Menampilkan informasi akun pembeli, tagihan, riwayat transaksi, dan katalog |
 
 ### 1.6 Ruang lingkup dan batasan aplikasi
 
-MANXMARKET mencakup pencatatan transaksi kasir, data produk, stok, piutang, laporan, pengaturan toko, dan portal pembeli. Rute yang diperiksa belum menyediakan checkout mandiri oleh pembeli melalui portal. Pencatatan QRIS di aplikasi juga tidak menjadi konfirmasi bahwa dana sudah diterima. Kasir atau owner perlu memeriksa pembayaran melalui kanal merchant yang digunakan toko.
+MANXMARKET mencakup pencatatan transaksi kasir, data produk, stok, piutang, laporan, pengaturan toko, dan portal pembeli. Portal tidak menyediakan checkout mandiri. Aplikasi membentuk payload QRIS secara lokal dari payload statis merchant dan tidak mengonfirmasi penerimaan dana. Jika payload merchant kosong, frontend memiliki payload contoh, bukan QR untuk menerima pembayaran toko. Kasir harus memverifikasi dana melalui kanal merchant sebelum menyelesaikan transaksi. Source yang diperiksa juga belum menyediakan modul retur parsial, pembelian supplier, atau tutup shift kas.
 
 Aplikasi tidak menggantikan pencatatan akuntansi resmi atau prosedur operasional toko. Pengguna perlu memeriksa data penting, terutama jumlah uang, stok hasil opname, status pembayaran, dan alasan void. Fitur yang belum tersedia pada source tidak dibahas sebagai fungsi aplikasi.
+
+### 1.7 Alur operasional
+
+Flowchart berikut merangkum hubungan antara inventaris, kasir, pembayaran, piutang, portal pembeli, dan laporan. Ikuti pemeriksaan pada setiap langkah sebelum menyelesaikan transaksi. Untuk QRIS, kasir tetap perlu memastikan dana diterima melalui kanal merchant.
+
+![Flowchart rinci alur operasional MANXMARKET](images/manual/13-flowchart-manxmarket.png)
+
+*Gambar 13. Flowchart alur operasional MANXMARKET.* [Buka versi SVG](flowchart-manxmarket.svg).
 
 ## BAB 2 INSTALASI DAN KONFIGURASI
 
@@ -135,7 +136,7 @@ Aplikasi tidak menggantikan pencatatan akuntansi resmi atau prosedur operasional
 
 ### 2.1 Source code aplikasi
 
-Source code proyek berada di folder instalasi MANXMARKET. Bagian yang perlu dikenal administrator:
+Source utama berada di direktori proyek yang memuat `artisan`. Working copy ini tidak memiliki metadata Git; minta URL repository atau arsip dan identitas release dari administrator.
 
 | Lokasi | Kegunaan |
 | --- | --- |
@@ -147,14 +148,16 @@ Source code proyek berada di folder instalasi MANXMARKET. Bagian yang perlu dike
 | `database/migrations/` | Definisi skema database |
 | `database/seeders/` | Seeder akun awal |
 | `start.bat` | Peluncur server pengembangan lokal Windows; tidak memasang dependensi atau mengatur database |
-| `backup.bat` | Contoh skrip backup MySQL Windows yang path dan jadwalnya harus diperiksa sebelum dipakai |
-| Backup SQL | Data operasional privat, disimpan di luar repository dan tidak disertakan saat clone |
+| `backup.bat` | Skrip lokal dengan path dan user database hardcoded; audit serta ubah sebelum digunakan. Keberadaannya tidak memasang jadwal. |
+| `database/backups/db_manxmarket.sql` | Dump lokal sensitif yang diabaikan Git dan tidak tersedia otomatis setelah clone. Asal dan kesesuaiannya dengan release deployment belum diverifikasi. Administrator harus mengesahkannya sebelum impor. |
 | `.env.example` | Contoh nama konfigurasi lingkungan |
 | `composer.json` dan `composer.lock` | Dependensi PHP |
 | `package.json` dan `package-lock.json` | Script dan dependensi build frontend |
 | `README.md` | Ringkasan fitur dan acuan teknologi proyek |
 
-Repository yang tercatat sebagai `origin` adalah `https://github.com/manxx991/manxmarket.git`. Pastikan akses repository diberikan oleh administrator; jangan mengirim `.env`, dump database, atau kredensial bersama source code.
+`backup.bat` menetapkan secara hardcoded executable `mysqldump`, database `db_manxmarket`, user `root`, folder backup `D:\laragon\backups\db_manxmarket\`, folder OneDrive pada profil pengguna tertentu, dan retensi tujuh hari. Skrip tidak meminta password secara interaktif. Jangan jalankan di mesin lain sebelum administrator memeriksa target database, mengamankan autentikasi, dan mengganti seluruh path/koneksi. Skrip tidak membuktikan Task Scheduler atau salinan offsite berfungsi.
+
+Jangan mengirim `.env`, dump database, atau kredensial bersama source code.
 
 #### Diagram struktur folder proyek
 
@@ -197,34 +200,38 @@ MANXMARKET/
 └── start.bat
 ```
 
-Folder `app/` berisi controller, model, layanan bisnis, dan provider; `database/` memuat migration, seeder, serta salinan lokal; `resources/views/` memuat tampilan Blade. Gambar produk baru berada di `public/assets/produk/`. `vendor/` dan `node_modules/` dibuat oleh Composer/npm. `database/backups/` adalah folder lokal yang dapat memuat data sensitif dan tidak boleh diunggah ke repositori.
+Folder `app/` berisi controller, model, layanan bisnis, dan provider; `database/` memuat migration dan seeder; `resources/views/` memuat tampilan Blade. Gambar produk baru berada di `public/assets/produk/`. `vendor/` dan `node_modules/` dibuat oleh Composer/npm. `database/backups/` adalah folder lokal yang dapat memuat data sensitif dan tidak boleh diunggah ke repository.
 
 ### 2.2 Persiapan instalasi
 
 Siapkan hal-hal berikut sebelum memasang aplikasi:
 
-1. Komputer atau hosting yang dapat menjalankan versi PHP sesuai `composer.json` dan mendukung ekstensi yang diperlukan Laravel serta MySQL.
+1. Komputer atau hosting dengan PHP 8.3 atau lebih baru, sesuai `composer.json`, beserta ekstensi Laravel dan driver database yang diperlukan.
 2. Composer untuk memasang dependensi PHP.
 3. MySQL 8.x atau versi yang disetujui administrator proyek.
-4. Node.js dan npm bila aset frontend perlu dibangun ulang.
+4. Node.js dan npm bila aset frontend perlu dibangun ulang. CI proyek saat ini menggunakan Node.js 24.
 5. Akses terminal dan editor untuk mengatur `.env`.
 6. Nama database, username, password database, URL aplikasi, dan domain yang telah disiapkan.
 7. Akses backup bila aplikasi dipasang ulang atau dipindahkan dari server lama.
 
-Salin `.env.example` menjadi `.env` hanya untuk instalasi baru. Jangan menimpa `.env` pada aplikasi yang sudah berjalan karena file itu berisi konfigurasi dan rahasia lingkungan.
+Salin `.env.example` menjadi `.env` hanya untuk instalasi baru. Jangan menimpa `.env` pada aplikasi yang sudah berjalan karena file itu berisi konfigurasi dan rahasia lingkungan. `.env.example` menetapkan `DB_CONNECTION=sqlite`; untuk panduan instalasi MySQL di bawah, ganti koneksi ke `mysql` dan isi `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, serta `DB_PASSWORD` dengan nilai lingkungan tujuan.
 
 ### 2.3 Instalasi pada komputer lokal
 
-Contoh ini menggunakan Windows. Pastikan PHP, Composer, Node.js/npm, dan MySQL/MariaDB sudah terpasang.
+Contoh ini menggunakan Windows dan Laragon. Ganti jalur contoh sesuai direktori yang memuat `artisan`.
 
-1. Jalankan Apache dan MySQL/MariaDB melalui stack lokal yang Anda gunakan.
-2. Letakkan source code pada direktori proyek di komputer.
-3. Buka terminal pada folder proyek.
-4. Pasang dependensi PHP:
+1. Pasang PHP 8.3 atau lebih baru dan pastikan PHP CLI serta web server menggunakan runtime yang sesuai.
+2. Jalankan Laragon, lalu hidupkan Apache dan MySQL.
+3. Buka terminal pada direktori proyek.
+4. Periksa PHP dan Composer, lalu pasang dependensi terkunci:
 
    ```powershell
+   php -v
+   composer --version
    composer install
    ```
+
+   Hentikan proses jika PHP CLI di bawah 8.3. Jangan memakai `php artisan` sebelum beralih ke runtime yang memenuhi syarat.
 
 5. Untuk instalasi baru, salin file konfigurasi contoh:
 
@@ -235,7 +242,7 @@ Contoh ini menggunakan Windows. Pastikan PHP, Composer, Node.js/npm, dan MySQL/M
 6. Buat database kosong melalui HeidiSQL atau alat administrasi MySQL.
 7. Atur koneksi database pada bagian [Konfigurasi Database](#25-konfigurasi-database).
 8. Isi `APP_URL` sesuai alamat lokal yang dipakai.
-9. Buat kunci aplikasi dan jalankan migration:
+9. Pastikan Composer install selesai dengan PHP 8.3 atau lebih baru. Buat kunci aplikasi dan jalankan migration hanya setelah memastikan database target kosong dan benar:
 
    ```powershell
    php artisan key:generate
@@ -304,17 +311,17 @@ Jika database bernama sama sudah ada, jangan menimpa atau menghapus isinya. Peri
 
 Jangan mengimpor `docs/schema.sql` ke database produksi tanpa meninjau isinya. File tersebut dapat berisi perintah penghapusan tabel.
 
-#### Pemulihan dari backup database
+#### Alternatif instalasi baru: impor dump lokal
 
-Gunakan backup privat yang disediakan administrator. Backup dapat memuat kredensial pengguna dan riwayat transaksi; jangan simpan atau publikasikan dump bersama source. Pulihkan hanya ke database kosong yang sudah diverifikasi, samakan `DB_DATABASE` di `.env`, dan simpan `APP_KEY` asal bila perlu membaca data terenkripsi.
+Salinan kerja ini memuat `database/backups/db_manxmarket.sql`, tetapi `.gitignore` mengecualikannya sehingga file tidak tersedia otomatis setelah clone. Pemeriksaan struktur menunjukkan tabel aplikasi, data pengguna, transaksi, produk, piutang dan pengaturan toko, serta enam catatan migration. Ini tidak membuktikan dump sesuai dengan migration/source release mana pun. Dump dapat memuat data pribadi dan transaksi; administrator wajib memeriksa asal, integritas, serta kesesuaiannya sebelum menyetujui pemakaian. Jangan impor ke database yang telah berisi data. Buat database MySQL baru yang kosong dan samakan `DB_DATABASE` pada `.env`.
 
-Impor melalui phpMyAdmin atau gunakan klien MySQL:
+Impor melalui phpMyAdmin dengan memilih database kosong dan file SQL tersebut, atau dari CMD/Git Bash pada root proyek:
 
 ```text
-mysql -h DB_HOST -u DB_USER -p DB_DATABASE < /path/to/private-backup.sql
+mysql -h 127.0.0.1 -u NAMA_USER_DB -p db_manxmarket < database/backups/db_manxmarket.sql
 ```
 
-Ganti placeholder sesuai konfigurasi server. Bila backup sudah berisi tabel, migration, dan data, jangan jalankan `php artisan migrate` atau `php artisan db:seed` pada alur pemulihan. Backup SQL tidak menyertakan gambar produk; pindahkan file unggahan terpisah.
+Ganti `NAMA_USER_DB` dan database tujuan sesuai instalasi; `-p` meminta password secara interaktif. Impor hanya setelah administrator mengesahkan dump dan database tujuan kosong. Setelah impor, jalankan `php artisan config:clear` dan `npm run build`. Karena dump mencakup skema, data, serta catatan migration, jangan menjalankan `php artisan migrate` atau `php artisan db:seed` pada alur ini. Login memerlukan kredensial yang disediakan administrator. Saat memulihkan instalasi lama, pertahankan `APP_KEY` asal jika diperlukan untuk membaca data terenkripsi; jangan membuat kunci baru secara sembarang. SQL tidak memuat gambar produk; salin gambar secara terpisah. Gambar baru berada di `public/assets/produk/`; `php artisan storage:link` hanya berlaku untuk gambar lama di `storage/app/public/`.
 
 ### 2.6 Pembuatan akun awal
 
@@ -324,11 +331,11 @@ Seeder proyek membuat akun dengan username `owner`, `kasir`, `gudang`, dan `pemb
 php artisan db:seed
 ```
 
-Setiap akun contoh yang dibuat oleh seeder memakai password awal yang sama. Sampaikan kredensial secara privat kepada pemilik akun, lalu ganti atau amankan password awal sebelum penggunaan operasional. Jangan menuliskan password tersebut di manual ini. Jika akun sudah dikelola oleh owner, owner dapat membuat akun pengguna melalui menu manajemen akun.
+**Contoh login Owner untuk instalasi lokal:** username `owner`; password adalah nilai `SEED_DEFAULT_PASSWORD` yang ditetapkan sebelum menjalankan seeder. Proyek tidak menetapkan satu password bawaan. Keempat akun yang dibuat seeder memakai nilai password yang sama; akun pembeli contoh memperoleh plafon Rp10.000.000. Tetapkan password sementara yang kuat hanya jika instalasi baru memerlukan akun seed. Seeder tidak mengubah password akun yang sudah ada; mengganti `SEED_DEFAULT_PASSWORD` setelah seeding juga tidak mengganti password mereka. Source tidak menyediakan menu ganti/reset password mandiri. Jangan cantumkan nilai rahasia yang sebenarnya di manual, source, atau repository. Jika database dipulihkan dari dump, jangan jalankan seeder.
 
 ### 2.7 Deployment ke hosting
 
-Langkah rinci dapat berbeda menurut panel dan layanan hosting. Minta penyedia hosting memastikan versi PHP, ekstensi PHP, Composer, MySQL, izin direktori, SSL, dan proses menjalankan perintah Artisan sesuai kebutuhan aplikasi.
+Langkah rinci bergantung pada penyedia. Source lokal tidak mengonfirmasi URL, document root, database, firewall, atau jadwal deployment untuk hosting tertentu. Minta administrator/penyedia memastikan PHP 8.3+, ekstensi Laravel dan PDO yang diperlukan, versi MySQL, izin direktori, HTTPS, serta proses Artisan. Jangan memperlakukan contoh lokal atau tunnel demo sebagai rekomendasi hosting produksi.
 
 1. Siapkan domain, sertifikat HTTPS, database, dan user database pada hosting.
 2. Unggah source code ke direktori aplikasi di luar document root publik bila struktur hosting memungkinkan.
@@ -541,7 +548,19 @@ Portal yang diperiksa menyediakan informasi dan katalog. Pembeli tidak melakukan
 ![Tempat screenshot portal pembeli](images/manual/12-portal-pembeli.png)
 *Gambar 12. Portal pembeli dengan data akun contoh yang sudah disamarkan.*
 
-### 3.6 Keluar dari aplikasi
+### 3.6 Pintasan keyboard POS
+
+| Tombol | Fungsi |
+| --- | --- |
+| `F2` | Memfokuskan kolom pencarian POS |
+| `Enter` | Menambahkan produk ketika pemindai memasukkan barcode yang cocok pada kolom pencarian |
+| `F4` | Membuka dialog pembayaran POS |
+| `F9` | Mengganti tema terang/gelap |
+| `Escape` | Menutup dialog yang mendukung tombol ini |
+
+Perilaku dapat dipengaruhi browser atau fokus kontrol. Uji pintasan pada terminal toko sebelum dipakai dalam transaksi.
+
+### 3.7 Keluar dari aplikasi
 
 Pilih menu **Keluar** setelah selesai. Jika menggunakan komputer bersama, jangan menyimpan password di browser dan pastikan halaman login tampil sebelum meninggalkan perangkat.
 
@@ -570,6 +589,16 @@ MANXMARKET menyediakan fungsi pencatatan penjualan, pengelolaan inventaris, pema
 6. MANXMARKET. `resources/views/`. Tampilan halaman aplikasi.
 7. MANXMARKET. `database/migrations/` dan `database/seeders/DatabaseSeeder.php`. Skema database dan akun awal.
 8. MANXMARKET. `.env.example`. Contoh variabel konfigurasi lingkungan.
+9. Apache Friends. [XAMPP Download](https://www.apachefriends.org/download.html). Informasi paket XAMPP; XAMPP menyertakan Apache, MariaDB, PHP, dan Perl. Diakses 29 November 2026.
+10. PHP Group. [PHP Manual](https://www.php.net/manual/en/). Dokumentasi resmi bahasa PHP. Diakses 29 November 2026.
+11. Oracle. [MySQL 8.4 Reference Manual](https://dev.mysql.com/doc/refman/8.4/en/). Dokumentasi resmi MySQL. Diakses 29 November 2026.
+12. Laravel. [Laravel 13.x Documentation](https://laravel.com/docs/13.x). Dokumentasi framework Laravel, termasuk Blade, routing, database, dan autentikasi. Diakses 29 November 2026.
+13. Composer. [Composer Documentation](https://getcomposer.org/doc/). Dokumentasi pengelola dependensi PHP. Diakses 29 November 2026.
+14. Tailwind CSS. [Documentation](https://tailwindcss.com/docs). Dokumentasi utility CSS dan integrasi Vite. Diakses 29 November 2026.
+15. Vite. [Getting Started](https://vite.dev/guide/). Dokumentasi server pengembangan dan build aset frontend. Diakses 29 November 2026.
+16. OpenJS Foundation. [Node.js Learn](https://nodejs.org/learn). Panduan resmi runtime Node.js yang digunakan bersama npm/Vite. Diakses 29 November 2026.
+17. npm. [About npm](https://docs.npmjs.com/about-npm/). Dokumentasi registry dan CLI npm. Diakses 29 November 2026.
+18. Apache Software Foundation. [Apache HTTP Server 2.4 Documentation](https://httpd.apache.org/docs/2.4/). Dokumentasi resmi server web Apache. Diakses 29 November 2026.
 
 ## LAMPIRAN A: PANDUAN SCREENSHOT
 
@@ -591,3 +620,38 @@ Gunakan browser desktop dengan ukuran jendela yang sama untuk semua gambar agar 
 | `12-portal-pembeli.png` | Login pembeli, buka portal | Ringkasan akun, tagihan, riwayat/katalog | Samarkan nama dan nilai pribadi |
 
 Simpan screenshot ke `docs/images/manual/`, lalu tambahkan gambar pada subbab yang sesuai dengan sintaks Markdown pada bagian Daftar Gambar. Setelah screenshot masuk, periksa kembali keterbacaan teks dan pastikan informasi pribadi sudah disamarkan.
+
+## LAMPIRAN B: DAFTAR PEMERIKSAAN OPERATOR DAN KEAMANAN
+
+Lengkapi nilai berikut bersama administrator sebelum membagikan panduan atau memindahkan aplikasi. Nilai deployment tidak dapat disimpulkan dari source lokal.
+
+| Pemeriksaan | Diisi atau diverifikasi oleh |
+| --- | --- |
+| URL aplikasi dan document root yang disetujui | Administrator hosting |
+| PHP CLI dan web server versi 8.3 atau lebih baru | Administrator hosting |
+| Driver, versi MySQL, database tujuan, dan status migration | Administrator database |
+| Pemilik akun Owner, prosedur password, serta status akun seed | Owner/administrator |
+| Plafon kredit pembeli dan persetujuan transaksi tempo | Owner |
+| Payload merchant QRIS dan verifikasi penerimaan dana | Pemilik merchant |
+| Lebar kertas, driver printer, dan hasil uji cetak | Operator toko |
+| Lokasi backup, autentikasi database, dan jadwal terdaftar | Administrator sistem |
+| Restore backup ke database kosong terisolasi berhasil | Administrator database |
+| Direktori gambar unggahan dan prosedur pencadangan | Administrator sistem |
+| Jadwal dukungan PHP/Laravel dan pembaruan dependensi | Administrator sistem |
+
+Sebelum menjalankan `backup.bat`, ganti dan tinjau kredensial serta path hardcoded. Jangan simpan dump SQL, ekspor CSV, `.env`, password, atau payload merchant di lokasi publik. Dump dapat memuat data pribadi dan transaksi. Jangan mengimpor dump ke database yang telah berisi data, dan jangan menganggap keberadaan file SQL membuktikan restore dapat dilakukan. Cadangkan gambar di `public/assets/produk/` secara terpisah.
+
+Source yang diperiksa tidak membuktikan bahwa deployment toko sudah diuji, backup terjadwal, restore berhasil, integrasi QRIS otomatis, hosting tertentu dikonfigurasi, printer berfungsi, atau screenshot telah diambil. Minta administrator melengkapi pemeriksaan di atas; jangan mengisi nilai perkiraan.
+
+## RIWAYAT REVISI
+
+| Versi | Perubahan | Persetujuan |
+| --- | --- | --- |
+| 0.1 | Draf awal panduan penggunaan berdasarkan source. | Belum disetujui |
+| 0.2 | Pembaruan sebelumnya tentang path aset, `start.bat`, dan dump lokal. | Belum disetujui |
+| 0.3 | Penyelarasan versi source dan koreksi referensi lokal yang tidak terverifikasi. | Belum disetujui |
+| 0.4 | Penyelarasan Laravel/PHP, dump sensitif dan `backup.bat`; penambahan batasan operasional, pemeriksaan deployment, dan pintasan POS. | Belum disetujui |
+| 0.5 | Penambahan flowchart operasional rinci untuk inventaris, POS, pembayaran, piutang, dan peran pengguna. | Belum disetujui |
+| 0.6 | Penambahan rujukan resmi PHP, MySQL, XAMPP, Laravel, Composer, Tailwind CSS, Vite, Node.js, npm, dan Apache. | Belum disetujui |
+| 0.7 | Penambahan contoh username Owner dan penjelasan bahwa password berasal dari `SEED_DEFAULT_PASSWORD` saat seeding. | Belum disetujui |
+| 0.8 | Pembaruan status screening desktop lokal dan pencatatan kegagalan suite PHPUnit yang masih perlu ditriase. | Belum disetujui |
