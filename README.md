@@ -93,12 +93,11 @@ Kasir hanya dapat mendaftarkan akun `pembeli` dari POS. Akun baru tersebut menda
 
 ## Instalasi lokal dari awal
 
-Contoh berikut memakai shell POSIX seperti Git Bash, macOS, atau Linux. Jalankan perintah dari root proyek yang disediakan administrator.
+Langkah berikut memakai Windows PowerShell dan MySQL lokal, sesuai penggunaan proyek ini dengan XAMPP. Jalankan dari folder proyek. Jika PHP XAMPP belum ada di `PATH`, gunakan path executable PHP XAMPP (umumnya `C:\xampp\php\php.exe`) untuk mengganti perintah `php` di bawah. Pastikan Composer memakai instalasi PHP yang sama.
 
 1. Dapatkan source dan identitas release dari administrator. Working copy ini tidak memiliki metadata Git untuk memastikan URL repository, branch, atau commit. Pastikan PHP CLI yang dipakai Composer dan Artisan adalah 8.3 atau lebih baru sebelum memasang dependensi.
 
-   ```bash
-   cd manxmarket
+   ```powershell
    php -v
    composer --version
    node --version
@@ -106,22 +105,22 @@ Contoh berikut memakai shell POSIX seperti Git Bash, macOS, atau Linux. Jalankan
 
    Hentikan proses jika `php -v` menunjukkan versi di bawah 8.3. Pilih PHP CLI yang memenuhi batas `composer.json` sebelum memasang dependensi atau menjalankan Artisan. Setelah itu, pasang paket sesuai lockfile:
 
-   ```bash
+   ```powershell
    composer install
    npm ci
    ```
 
 2. Salin contoh konfigurasi dan buat basis data MySQL **kosong** yang dikhususkan untuk instalasi ini. Contoh perintah SQL untuk dijalankan di klien MySQL dengan akun yang berwenang:
 
-   ```bash
-   cp .env.example .env
+   ```powershell
+   Copy-Item .env.example .env
    ```
 
    ```sql
    CREATE DATABASE manxmarket_local CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    ```
 
-   Di Windows PowerShell, gunakan `Copy-Item .env.example .env` sebagai pengganti `cp`. Jangan lanjut ke perintah Artisan bila `php -v` menunjukkan versi di bawah 8.3; pilih PHP CLI yang memenuhi kebutuhan Composer dan cocok dengan PHP pada web server.
+   Jangan lanjut ke perintah Artisan bila `php -v` menunjukkan versi di bawah 8.3; pilih PHP CLI yang memenuhi kebutuhan Composer dan cocok dengan PHP pada web server.
 
 3. Sesuaikan nilai berikut di `.env` dengan koneksi MySQL milik Anda. Nilai dalam tanda `<...>` adalah contoh tempat mengisi, bukan kredensial bawaan.
 
@@ -143,7 +142,7 @@ Contoh berikut memakai shell POSIX seperti Git Bash, macOS, atau Linux. Jalankan
 
 4. Buat kunci aplikasi, jalankan migrasi, dan bangun aset frontend.
 
-   ```bash
+   ```powershell
    php artisan config:clear
    php artisan key:generate
    php artisan migrate
@@ -154,7 +153,7 @@ Contoh berikut memakai shell POSIX seperti Git Bash, macOS, atau Linux. Jalankan
 
 5. Jika butuh akun awal untuk instalasi lokal, isi `SEED_DEFAULT_PASSWORD` di `.env` dengan kata sandi kuat pilihan Anda, lalu jalankan:
 
-   ```bash
+   ```powershell
    php artisan db:seed
    ```
 
@@ -162,7 +161,7 @@ Contoh berikut memakai shell POSIX seperti Git Bash, macOS, atau Linux. Jalankan
 
 6. Jalankan server pengembangan dan buka `http://127.0.0.1:8000/login`.
 
-   ```bash
+   ```powershell
    php artisan serve --host=127.0.0.1 --port=8000
    ```
 
@@ -181,17 +180,17 @@ Gunakan alur ini sebagai pengganti langkah 4 dan 5 instalasi database baru di at
 3. Pada halaman database tujuan, buka tab **Impor**. Klik **Pilih File** dan pilih `database/backups/db_manxmarket.sql`, jika administrator menyediakannya.
 4. Biarkan format **SQL**, lalu klik **Impor** atau **Kirim**. Tunggu pesan keberhasilan, lalu periksa tabel `users`, `products`, dan `migrations`. Jika impor berhenti di tengah proses, jangan mengulang pada database yang terisi sebagian. Selidiki kesalahan dan gunakan database tujuan kosong baru setelah administrator menyetujuinya.
 
-#### Melalui terminal (alternatif)
+#### Melalui Command Prompt (alternatif)
 
-Jalankan dari root proyek. Ganti `NAMA_USER_DB` dengan username MySQL Anda; `mysql -p` meminta kata sandi tanpa menaruhnya pada baris perintah:
+Jalankan dari root proyek di PowerShell. Ganti `NAMA_USER_DB` dengan username MySQL Anda; `-p` meminta kata sandi tanpa menaruhnya pada baris perintah:
 
-```bash
-mysql -h 127.0.0.1 -u NAMA_USER_DB -p manxmarket_local < database/backups/db_manxmarket.sql
+```powershell
+cmd.exe /c "mysql -h 127.0.0.1 -u NAMA_USER_DB -p manxmarket_local < database\backups\db_manxmarket.sql"
 ```
 
 Setelah impor berhasil melalui salah satu cara di atas, jalankan:
 
-```bash
+```powershell
 php artisan config:clear
 npm run build
 ```
@@ -239,8 +238,8 @@ Gambar produk baru disimpan di `public/assets/produk/`; pastikan direktori ini d
 
 Jalankan pemeriksaan dari direktori proyek:
 
-```bash
-./vendor/bin/phpunit
+```powershell
+.\vendor\bin\phpunit.bat
 npm run build
 ```
 
