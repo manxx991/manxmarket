@@ -151,7 +151,7 @@
                                 <td class="p-3">
                                     <div class="flex items-center gap-3">
                                         <div class="w-10 h-10 rounded-xl bg-white p-1 shrink-0 border border-border-subtle dark:border-slate-700 overflow-hidden flex items-center justify-center shadow-2xs">
-                                            <img src="{{ $p->image_url }}" alt="{{ $p->name }}" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                                            <img src="{{ $p->image_url }}" alt="" width="40" height="40" loading="lazy" decoding="async" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
                                             <span class="material-symbols-outlined text-[20px] text-slate-400 hidden">inventory_2</span>
                                         </div>
                                         <div>
@@ -189,6 +189,11 @@
                                         data-wholesale_discount_value="{{ $p->activeWholesaleRule->discount_value ?? 0 }}"
                                         class="ml-1 min-h-11 min-w-11 px-2 rounded-lg border border-slate-500 bg-surface-white text-xs font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 dark:focus-visible:outline-blue-400 cursor-pointer"
                                         aria-label="Edit produk {{ $p->name }}">Edit</button>
+                                    <button type="button" onclick="deleteInventoryItem(this)"
+                                        data-delete-type="product" data-delete-name="{{ $p->name }}"
+                                        data-delete-url="{{ route('inventory.deleteProduct', $p->id) }}"
+                                        class="ml-1 min-h-11 min-w-11 px-2 rounded-lg border border-red-600 bg-surface-white text-xs font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-blue-600 dark:border-red-400 dark:bg-slate-800 dark:text-red-300 dark:hover:bg-red-950/60 dark:focus-visible:outline-blue-400 disabled:cursor-wait cursor-pointer"
+                                        aria-label="Hapus produk {{ $p->name }}">Hapus</button>
                                 </td>
                             </tr>
                         @empty
@@ -290,18 +295,27 @@
                 <h2 class="font-bold text-sm text-text-main dark:text-white">Daftar Kategori Produk</h2>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                @foreach($categories as $cat)
-                    <div class="p-4 rounded-xl border border-border-subtle dark:border-slate-800 bg-background-canvas dark:bg-slate-800/60 flex flex-col justify-between">
+                @forelse($categories as $cat)
+                    <div class="min-w-0 p-4 rounded-xl border border-border-subtle dark:border-slate-800 bg-background-canvas dark:bg-slate-800/60 flex flex-col justify-between">
                         <div>
-                            <div class="flex items-center justify-between">
-                                <h3 class="font-bold text-sm text-text-main dark:text-white">{{ $cat->name }}</h3>
-                                <span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/70 text-blue-800 dark:text-blue-300 font-bold font-mono border border-blue-200 dark:border-blue-900/50">{{ $cat->products_count }} Item</span>
+                            <div class="flex items-start justify-between gap-2">
+                                <h3 class="min-w-0 break-words font-bold text-sm text-text-main dark:text-white">{{ $cat->name }}</h3>
+                                <span class="shrink-0 text-xs px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/70 text-blue-800 dark:text-blue-300 font-bold font-mono border border-blue-200 dark:border-blue-900/50">{{ $cat->products_count }} Item</span>
                             </div>
-                            <p class="text-xs text-text-muted mt-1">{{ $cat->description ?: 'Tidak ada deskripsi.' }}</p>
+                            <p class="break-words text-xs text-text-muted mt-1">{{ $cat->description ?: 'Tidak ada deskripsi.' }}</p>
                         </div>
-                        <div class="text-[11px] text-text-muted font-mono mt-3">Slug: {{ $cat->slug }}</div>
+                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                            <span class="min-w-0 break-all text-[11px] text-text-muted font-mono">Slug: {{ $cat->slug }}</span>
+                            <button type="button" onclick="deleteInventoryItem(this)"
+                                data-delete-type="category" data-delete-name="{{ $cat->name }}"
+                                data-delete-url="{{ route('inventory.deleteCategory', $cat->id) }}"
+                                class="min-h-11 min-w-11 px-3 rounded-lg border border-red-600 bg-surface-white text-xs font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-blue-600 dark:border-red-400 dark:bg-slate-800 dark:text-red-300 dark:hover:bg-red-950/60 dark:focus-visible:outline-blue-400 disabled:cursor-wait cursor-pointer"
+                                aria-label="Hapus kategori {{ $cat->name }}">Hapus</button>
+                        </div>
                     </div>
-                @endforeach
+                @empty
+                    <p class="col-span-full p-6 text-center text-sm text-slate-600 dark:text-slate-300">Belum ada kategori. Gunakan tombol Tambah Kategori untuk membuat kategori baru.</p>
+                @endforelse
             </div>
         </div>
     @endif

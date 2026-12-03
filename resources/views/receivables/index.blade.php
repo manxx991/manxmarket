@@ -287,7 +287,8 @@
 </div>
 @endsection
 
-@push('scripts')
+@push('page-scripts')
+<script defer src="{{ asset('assets/js/qrcode.min.js') }}"></script>
 <script>
 const QRIS_STATIC_STRING = @json($store['qris_static_string'] ?? '');
 const QRIS_MERCHANT_NAME = @json($store['qris_merchant_name'] ?? 'MANXMARKET POS');

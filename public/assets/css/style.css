@@ -1434,6 +1434,20 @@ html.dark #receiptModal .modal-body {
     background-color: #0f172a !important;
 }
 
+html.dark #receiptModal .modal-footer {
+    background-color: var(--bg-surface-low) !important;
+}
+
+html.dark #receiptModal .modal-footer .btn-secondary {
+    background-color: var(--bg-surface) !important;
+    border-color: var(--border-strong) !important;
+    color: var(--text-secondary) !important;
+}
+
+html.dark #receiptModal .modal-footer .btn-secondary:hover {
+    background-color: var(--bg-surface-high) !important;
+}
+
 html.dark #receiptContent {
     background-color: #ffffff !important;
     color: #0f172a !important;

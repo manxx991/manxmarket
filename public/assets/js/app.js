@@ -896,6 +896,8 @@ window.showUserStatusToast = function(user, isActive) {
 
 // Global Impeccable & Antislop Confirm Dialog Promise Handler
 window._confirmResolve = null;
+window._confirmCleanup = null;
+window._confirmPreviousFocus = null;
 
 window._resolveConfirmDialog = function(val) {
     const modal = document.getElementById('globalConfirmModal');
@@ -903,6 +905,11 @@ window._resolveConfirmDialog = function(val) {
         modal.classList.add('hidden');
         modal.classList.remove('active');
     }
+    window._confirmCleanup?.();
+    window._confirmCleanup = null;
+    const previousFocus = window._confirmPreviousFocus;
+    window._confirmPreviousFocus = null;
+    if (previousFocus?.isConnected && !previousFocus.disabled) previousFocus.focus();
     if (typeof window._confirmResolve === 'function') {
         const resolve = window._confirmResolve;
         window._confirmResolve = null;
@@ -911,13 +918,14 @@ window._resolveConfirmDialog = function(val) {
 };
 
 window.showConfirmDialog = function(options = {}) {
+    if (window._confirmResolve) return Promise.resolve(false);
     return new Promise((resolve) => {
         window._confirmResolve = resolve;
 
         const modal = document.getElementById('globalConfirmModal');
         if (!modal) {
-            // Safe fallback if modal DOM missing
-            resolve(true);
+            window._confirmResolve = null;
+            resolve(false);
             return;
         }
 
@@ -941,14 +949,14 @@ window.showConfirmDialog = function(options = {}) {
         const detailsText = document.getElementById('globalConfirmDetailsText');
 
         if (titleEl) titleEl.textContent = title;
-        if (messageEl) messageEl.innerHTML = message;
+        if (messageEl) messageEl.textContent = message;
         if (iconEl) iconEl.textContent = iconName;
         if (actionText) actionText.textContent = confirmText;
         if (cancelBtn) cancelBtn.textContent = cancelText;
 
         if (details && detailsBox && detailsText) {
             detailsBox.classList.remove('hidden');
-            detailsText.innerHTML = details;
+            detailsText.textContent = details;
         } else if (detailsBox) {
             detailsBox.classList.add('hidden');
         }
@@ -956,34 +964,124 @@ window.showConfirmDialog = function(options = {}) {
         // Color & Badge Variant Styling
         if (variant === 'danger') {
             if (iconContainer) iconContainer.className = 'w-11 h-11 rounded-2xl bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-400 flex items-center justify-center shrink-0 border border-red-200 dark:border-red-900/50';
-            if (actionBtn) actionBtn.className = 'px-5 py-2.5 rounded-xl font-bold text-xs text-white shadow-xs bg-red-600 hover:bg-red-700 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer';
+            if (actionBtn) actionBtn.className = 'min-h-11 min-w-11 px-5 py-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 font-bold text-xs text-white shadow-xs bg-red-600 hover:bg-red-700 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer';
             if (actionIcon) actionIcon.textContent = options.actionIcon || 'delete';
         } else if (variant === 'warning') {
             if (iconContainer) iconContainer.className = 'w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-200 dark:border-amber-900/50';
-            if (actionBtn) actionBtn.className = 'px-5 py-2.5 rounded-xl font-bold text-xs text-white shadow-xs bg-amber-600 hover:bg-amber-700 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer';
+            if (actionBtn) actionBtn.className = 'min-h-11 min-w-11 px-5 py-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 font-bold text-xs text-white shadow-xs bg-amber-600 hover:bg-amber-700 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer';
             if (actionIcon) actionIcon.textContent = options.actionIcon || 'check';
         } else if (variant === 'success') {
             if (iconContainer) iconContainer.className = 'w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-200 dark:border-emerald-900/50';
-            if (actionBtn) actionBtn.className = 'px-5 py-2.5 rounded-xl font-bold text-xs text-white shadow-xs bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer';
+            if (actionBtn) actionBtn.className = 'min-h-11 min-w-11 px-5 py-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 font-bold text-xs text-white shadow-xs bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer';
             if (actionIcon) actionIcon.textContent = options.actionIcon || 'check';
         } else {
             if (iconContainer) iconContainer.className = 'w-11 h-11 rounded-2xl bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-200 dark:border-blue-900/50';
-            if (actionBtn) actionBtn.className = 'px-5 py-2.5 rounded-xl font-bold text-xs text-white shadow-xs bg-blue-600 hover:bg-blue-700 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer';
+            if (actionBtn) actionBtn.className = 'min-h-11 min-w-11 px-5 py-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 font-bold text-xs text-white shadow-xs bg-blue-600 hover:bg-blue-700 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer';
             if (actionIcon) actionIcon.textContent = options.actionIcon || 'check';
         }
 
         modal.classList.remove('hidden');
         modal.classList.add('active');
 
-        // Focus accessibility
-        setTimeout(() => {
-            if (variant === 'danger' && cancelBtn) {
-                cancelBtn.focus();
-            } else if (actionBtn) {
-                actionBtn.focus();
+        window._confirmPreviousFocus = document.activeElement;
+        const onKeyDown = event => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                window._resolveConfirmDialog(false);
+            } else if (event.key === 'Tab') {
+                const controls = [...modal.querySelectorAll('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')]
+                    .filter(control => control.getClientRects().length > 0);
+                const first = controls[0];
+                const last = controls[controls.length - 1];
+                if (first && (event.shiftKey ? document.activeElement === first : document.activeElement === last)
+                    || !modal.contains(document.activeElement)) {
+                    event.preventDefault();
+                    (event.shiftKey ? last : first)?.focus();
+                }
             }
-        }, 50);
+        };
+        document.addEventListener('keydown', onKeyDown, true);
+        window._confirmCleanup = () => document.removeEventListener('keydown', onKeyDown, true);
+        (variant === 'danger' ? cancelBtn : actionBtn)?.focus();
     });
+};
+
+let inventoryDeletePending = false;
+window.deleteInventoryItem = async function(button) {
+    if (inventoryDeletePending || button.disabled) return;
+    const { deleteType: type, deleteName: name, deleteUrl: url } = button.dataset;
+    if (!['product', 'category'].includes(type) || !url) return;
+    const product = type === 'product';
+    const label = product ? 'produk' : 'kategori';
+    const originalText = button.textContent;
+    let deleted = false;
+    let requestTimeout;
+    let errorMessage = `Gagal menghapus ${label}. Silakan coba lagi.`;
+    inventoryDeletePending = true;
+    button.setAttribute('aria-busy', 'true');
+    try {
+        const confirmed = await window.showConfirmDialog({
+            title: product ? 'Hapus Produk?' : 'Hapus Kategori?',
+            message: `Hapus ${label} "${name}"?`,
+            details: product
+                ? 'Produk dihapus dari katalog dan tidak dapat dijual lagi. Riwayat transaksi, stok, dan gambar tetap tersimpan.'
+                : 'Kategori dihapus. Semua produknya tetap tersimpan dalam kategori Umum, tanpa mengubah stok atau harga.',
+            confirmText: product ? 'Hapus Produk' : 'Hapus Kategori',
+            cancelText: 'Batal',
+            variant: 'danger',
+        });
+        if (!confirmed) return;
+        const token = document.querySelector('meta[name="csrf-token"]')?.content;
+        if (!token) {
+            errorMessage = 'Sesi berakhir. Muat ulang halaman lalu coba lagi.';
+            throw new Error('session-expired');
+        }
+        const controller = new AbortController();
+        requestTimeout = setTimeout(() => controller.abort(), 15000);
+        button.disabled = true;
+        button.textContent = 'Menghapus…';
+        const response = await fetch(url, {
+            method: 'DELETE',
+            credentials: 'same-origin',
+            signal: controller.signal,
+            headers: {
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': token,
+            },
+        });
+        const result = await response.json().catch(() => null);
+        if (!response.ok || result?.success !== true) {
+            if ([401, 419].includes(response.status) || response.redirected) {
+                errorMessage = 'Sesi berakhir. Muat ulang halaman lalu coba lagi.';
+            } else if (response.status === 403) {
+                errorMessage = `Anda tidak memiliki izin untuk menghapus ${label} ini.`;
+            } else if (response.status === 404) {
+                errorMessage = `${product ? 'Produk' : 'Kategori'} tidak ditemukan atau sudah dihapus. Muat ulang halaman.`;
+            }
+            throw new Error('delete-failed');
+        }
+        deleted = true;
+        button.textContent = 'Terhapus';
+        showToast(escapeHtml(result.message || `${product ? 'Produk' : 'Kategori'} berhasil dihapus.`), 'success');
+        setTimeout(() => window.location.reload(), 1000);
+    } catch (error) {
+        if (error.name === 'AbortError') {
+            errorMessage = 'Batas waktu permintaan habis. Muat ulang halaman untuk memeriksa hasil penghapusan.';
+        } else if (error instanceof TypeError) {
+            errorMessage = 'Koneksi terputus. Muat ulang halaman untuk memeriksa hasil penghapusan.';
+        }
+        showToast(errorMessage, 'error');
+    } finally {
+        clearTimeout(requestTimeout);
+        if (!deleted) {
+            inventoryDeletePending = false;
+            button.disabled = false;
+            button.textContent = originalText;
+            button.removeAttribute('aria-busy');
+            if (document.activeElement === document.body) button.focus();
+        }
+    }
 };
 
 // Global POS Helper Functions for 100% resilient button clickability

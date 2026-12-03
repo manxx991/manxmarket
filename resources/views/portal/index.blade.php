@@ -367,7 +367,7 @@
                             <td class="p-3">
                                 <div class="flex items-center gap-2.5">
                                     <div class="w-9 h-9 rounded-lg bg-white p-1 border border-border-subtle dark:border-slate-700 flex items-center justify-center shrink-0 overflow-hidden">
-                                        <img src="{{ $cp->image_url }}" alt="{{ $cp->name }}" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                                        <img src="{{ $cp->image_url }}" alt="" width="36" height="36" loading="lazy" decoding="async" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
                                         <span class="material-symbols-outlined text-[18px] text-slate-400 hidden">inventory_2</span>
                                     </div>
                                     <span class="font-bold text-text-main dark:text-white leading-snug">{{ $cp->name }}</span>
@@ -428,7 +428,7 @@
                             </span>
                         </div>
                         <div class="w-full h-28 rounded-xl bg-white p-2 border border-border-subtle dark:border-slate-700/60 flex items-center justify-center mb-2.5 overflow-hidden">
-                            <img src="{{ $cp->image_url }}" alt="{{ $cp->name }}" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                            <img src="{{ $cp->image_url }}" alt="" width="160" height="112" loading="lazy" decoding="async" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
                             <span class="material-symbols-outlined text-[32px] text-slate-400 hidden">inventory_2</span>
                         </div>
                         <h3 class="font-bold text-xs text-text-main dark:text-white line-clamp-2 leading-snug">{{ $cp->name }}</h3>

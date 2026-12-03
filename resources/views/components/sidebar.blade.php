@@ -125,6 +125,9 @@ $roleBadges = [
                 </div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
+                <a href="{{ route('password.edit') }}" class="p-2 rounded-lg text-slate-600 hover:text-blue-700 hover:bg-white dark:hover:bg-slate-700 dark:text-slate-300 dark:hover:text-blue-400 transition-colors" title="Ganti Password Saya" aria-label="Ganti Password Saya">
+                    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">key</span>
+                </a>
                 <form action="{{ route('logout') }}" method="POST" class="inline">
                     @csrf
                     <button type="submit" class="p-2 rounded-lg text-slate-600 hover:text-red-700 hover:bg-white dark:hover:bg-slate-700 dark:text-slate-300 dark:hover:text-red-400 transition-colors cursor-pointer" title="Keluar dari Sistem" aria-label="Keluar dari Sistem">

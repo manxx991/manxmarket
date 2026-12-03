@@ -75,7 +75,7 @@ before(async () => {
     const reprintScript = renderBlade(transactionView.slice(transactionView.indexOf('async function openReprintModal'), transactionView.indexOf('@if', transactionView.indexOf('async function openReprintModal'))));
     const fixture = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="csrf-token" content="test"></head><body>
         ${component}<div id="paymentModal" class="modal-backdrop hidden"></div>
-        <script>const nativeFetch=window.fetch.bind(window);window.fetch=(input,init)=>{const url=new URL(input,location.href);return nativeFetch(url.pathname+url.search,init)};</script>
+        <script>const nativeFetch=window.fetch.bind(window);window.fetch=(input,init)=>{const url=new URL(input,location.href);const api=url.pathname.match(new RegExp('(api/pos/checkout|api/transactions/[0-9]+)$'));return nativeFetch(api?'/'+api[1]:url.pathname+url.search,init)};</script>
         <script src="/app.js"></script><script>${reprintScript}</script><script>window.__fixtureReady = true;</script></body></html>`;
     server = http.createServer(async (req, res) => {
         if (req.url === '/app.js') {

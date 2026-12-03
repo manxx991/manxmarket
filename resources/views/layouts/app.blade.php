@@ -41,10 +41,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=optional" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=block" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" media="print" onload="this.media='all'">
     <noscript>
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=optional">
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=block">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap">
     </noscript>
 
     <!-- Instant Theme Initializer (Prevents Theme Flash) -->
@@ -68,7 +68,7 @@
 <!-- Skip Link for Keyboard Accessibility & Screen Readers -->
 <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[9999] focus:px-4 focus:py-2 focus:bg-slate-900 focus:text-white focus:rounded-xl focus:shadow-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold text-xs">Lewati ke konten utama</a>
 
-<div class="sidebar-backdrop z-40" id="sidebarBackdrop" onclick="toggleSidebar(false)"></div>
+<div class="sidebar-backdrop z-40" id="sidebarBackdrop"></div>
 
 <div class="app-layout">
     @include('components.sidebar')
@@ -91,8 +91,10 @@
 <div id="toastContainer" class="fixed bottom-5 right-5 z-[9999] flex flex-col gap-2 pointer-events-none" aria-live="polite" aria-atomic="true"></div>
 
 <!-- Scripts -->
-<script defer src="{{ asset('assets/js/qrcode.min.js') }}"></script>
 <script defer src="{{ asset('assets/js/app.min.js') }}?v={{ file_exists(public_path('assets/js/app.min.js')) ? filemtime(public_path('assets/js/app.min.js')) : time() }}"></script>
+<script>
+document.getElementById('sidebarBackdrop')?.addEventListener('click', () => toggleSidebar(false));
+</script>
 <script>
 window.csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 window.appUrl = "{{ url('/') }}";
@@ -208,5 +210,6 @@ document.addEventListener('keydown', function(e) {
 </script>
 
 @stack('scripts')
+@stack('page-scripts')
 </body>
 </html>

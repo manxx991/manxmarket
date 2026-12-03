@@ -88,7 +88,7 @@ class CheckoutService
                 $pId = $it['product_id'];
                 $qty = $it['qty'];
 
-                $product = Product::where('id', $pId)->lockForUpdate()->first();
+                $product = Product::active()->where('id', $pId)->lockForUpdate()->first();
                 if (!$product) {
                     throw new Exception("Produk dengan ID {$pId} tidak ditemukan di sistem.");
                 }

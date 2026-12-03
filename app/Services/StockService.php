@@ -24,7 +24,7 @@ class StockService
         $qtyChange = (int) $qtyChange;
 
         return DB::transaction(function () use ($productId, $qtyChange, $movementType, $notes, $user) {
-            $product = Product::where('id', $productId)->lockForUpdate()->first();
+            $product = Product::active()->where('id', $productId)->lockForUpdate()->first();
             if (!$product) {
                 throw new Exception("Produk tidak ditemukan.");
             }
@@ -68,7 +68,7 @@ class StockService
         $newStock = (int) $newStock;
 
         return DB::transaction(function () use ($productId, $newStock, $notes, $user) {
-            $product = Product::where('id', $productId)->lockForUpdate()->first();
+            $product = Product::active()->where('id', $productId)->lockForUpdate()->first();
             if (!$product) {
                 throw new Exception("Produk tidak ditemukan.");
             }

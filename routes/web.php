@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ReceivableController;
@@ -36,6 +37,9 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::middleware('auth')->group(function () {
+    // Ganti password akun sendiri (semua role)
+    Route::get('/password', [PasswordController::class, 'edit'])->name('password.edit');
+    Route::put('/password', [PasswordController::class, 'update'])->middleware('throttle:6,1')->name('password.update');
     Route::post('/switch-role', [AuthController::class, 'switchRole'])->middleware('role:owner')->name('switch.role');
 
     // POS Kasir & Transaksi (Owner & Kasir)
@@ -57,7 +61,9 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:owner,gudang')->group(function () {
         Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
         Route::post('/api/inventory/product', [InventoryController::class, 'storeProduct'])->name('inventory.storeProduct');
+        Route::delete('/api/inventory/product/{id}', [InventoryController::class, 'deleteProduct'])->whereNumber('id')->name('inventory.deleteProduct');
         Route::post('/api/inventory/category', [InventoryController::class, 'storeCategory'])->name('inventory.storeCategory');
+        Route::delete('/api/inventory/category/{id}', [InventoryController::class, 'deleteCategory'])->whereNumber('id')->name('inventory.deleteCategory');
         Route::post('/api/inventory/adjust-stock', [InventoryController::class, 'adjustStock'])->name('inventory.adjustStock');
         Route::post('/api/inventory/set-physical-stock', [InventoryController::class, 'setPhysicalStock'])->name('inventory.setPhysicalStock');
         Route::get('/api/inventory/{id}/history', [InventoryController::class, 'stockHistory'])->name('inventory.stockHistory');
@@ -73,6 +79,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/roles', [UserController::class, 'index'])->name('roles.index');
         Route::post('/api/roles', [UserController::class, 'store'])->name('roles.store');
         Route::post('/api/roles/{id}/toggle-active', [UserController::class, 'toggleActive'])->name('roles.toggleActive');
+        Route::post('/api/roles/{id}/reset-password', [UserController::class, 'resetPassword'])->whereNumber('id')->middleware('throttle:10,1')->name('roles.resetPassword');
         Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
         Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
     });

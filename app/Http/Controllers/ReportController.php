@@ -6,6 +6,7 @@ use App\Models\Receivable;
 use App\Models\ReceivablePayment;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -40,16 +41,22 @@ class ReportController extends Controller
                 break;
         }
 
+        $startAt = CarbonImmutable::parse($startDate)->startOfDay();
+        $endAt = CarbonImmutable::parse($endDate)->addDay()->startOfDay();
+
         $baseTransQuery = Transaction::where('payment_status', '!=', 'void')
-            ->whereDate('transaction_date', '>=', $startDate)
-            ->whereDate('transaction_date', '<=', $endDate);
+            ->where('transaction_date', '>=', $startAt)
+            ->where('transaction_date', '<', $endAt);
 
-        $grossSubtotal = (float)(clone $baseTransQuery)->sum('subtotal');
-        $totalDiscount = (float)(clone $baseTransQuery)->sum('total_discount');
-        $netOmzet = (float)(clone $baseTransQuery)->sum('grand_total');
-        $transCount = (clone $baseTransQuery)->count();
+        $summary = (clone $baseTransQuery)
+            ->selectRaw('COALESCE(SUM(total_discount), 0) as total_discount, COALESCE(SUM(grand_total), 0) as net_omzet, COUNT(*) as trans_count')
+            ->first();
 
-        $validTransIds = (clone $baseTransQuery)->pluck('id');
+        $totalDiscount = (float) $summary->total_discount;
+        $netOmzet = (float) $summary->net_omzet;
+        $transCount = (int) $summary->trans_count;
+        $validTransIds = (clone $baseTransQuery)->select('id');
+
         $totalHpp = (float)TransactionItem::whereIn('transaction_id', $validTransIds)
             ->selectRaw('SUM(cost_price_snapshot * qty) as total_hpp')
             ->value('total_hpp');
@@ -67,8 +74,8 @@ class ReportController extends Controller
         $qrisTotal = (float)($pmStats['qris']->total_amount ?? 0);
         $hutangTotal = (float)($pmStats['hutang']->total_amount ?? 0);
 
-        $collectedReceivables = (float)ReceivablePayment::whereDate('payment_date', '>=', $startDate)
-            ->whereDate('payment_date', '<=', $endDate)
+        $collectedReceivables = (float)ReceivablePayment::where('payment_date', '>=', $startAt)
+            ->where('payment_date', '<', $endAt)
             ->sum('amount_paid');
 
         $topProducts = TransactionItem::whereIn('transaction_id', $validTransIds)
@@ -85,7 +92,6 @@ class ReportController extends Controller
             ->get();
 
         $stats = [
-            'gross_subtotal' => $grossSubtotal,
             'total_discount' => $totalDiscount,
             'net_omzet' => $netOmzet,
             'total_hpp' => $totalHpp,

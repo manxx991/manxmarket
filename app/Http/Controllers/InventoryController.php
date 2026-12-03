@@ -24,7 +24,7 @@ class InventoryController extends Controller
         $search = trim($request->input('search', ''));
         $categorySlug = $request->input('category', 'all');
 
-        $query = Product::with(['category', 'activeWholesaleRule']);
+        $query = Product::active()->with(['category', 'activeWholesaleRule']);
 
         if ($search) {
             $query->where(function ($q) use ($search) {
@@ -175,7 +175,7 @@ class InventoryController extends Controller
         try {
             $product = DB::transaction(function () use ($id, $attributes, $stock, $writeWholesale, $hasWholesale, $wholesale, &$oldImagePath) {
                 if ($id) {
-                    $product = Product::where('id', $id)->lockForUpdate()->firstOrFail();
+                    $product = Product::active()->where('id', $id)->lockForUpdate()->firstOrFail();
                     $oldImagePath = $product->image_path;
                     $product->update($attributes);
                 } else {
@@ -229,6 +229,25 @@ class InventoryController extends Controller
         return response()->json(['success' => true, 'message' => 'Data produk berhasil disimpan.', 'product' => $product]);
     }
 
+    public function deleteProduct(Request $request, int $id)
+    {
+        abort_unless(in_array($request->user()?->role, ['owner', 'gudang'], true), 403);
+
+        return DB::transaction(function () use ($id) {
+            $product = Product::active()->whereKey($id)->lockForUpdate()->first();
+            if (!$product) {
+                return response()->json(['success' => false, 'message' => 'Produk tidak ditemukan atau sudah dihapus.'], 404);
+            }
+
+            $product->update(['is_active' => false]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Produk dihapus dari katalog. Riwayat transaksi dan stok tetap tersimpan.',
+            ]);
+        });
+    }
+
     private function deleteProductImage(string $path): void
     {
         $prefix = Str::startsWith($path, 'assets/produk/') ? 'assets/produk/' : 'products/';
@@ -273,6 +292,26 @@ class InventoryController extends Controller
         ]);
 
         return response()->json(['success' => true, 'message' => 'Kategori berhasil ditambahkan.', 'category' => $cat]);
+    }
+
+    public function deleteCategory(Request $request, int $id)
+    {
+        abort_unless(in_array($request->user()?->role, ['owner', 'gudang'], true), 403);
+
+        return DB::transaction(function () use ($id) {
+            $category = Category::whereKey($id)->lockForUpdate()->first();
+            if (!$category) {
+                return response()->json(['success' => false, 'message' => 'Kategori tidak ditemukan atau sudah dihapus.'], 404);
+            }
+
+            $category->products()->update(['category_id' => null]);
+            $category->delete();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Kategori berhasil dihapus. Produk tetap tersimpan dalam kategori Umum.',
+            ]);
+        });
     }
 
     public function adjustStock(Request $request, StockService $stockService)

@@ -176,9 +176,16 @@
                             @if($userRole === 'owner')
                                 <td class="p-3.5 text-right">
                                     @if($u->id !== Auth::id())
-                                        <button type="button" id="toggleBtn-{{ $u->id }}" data-id="{{ $u->id }}" data-name="{{ $u->name }}" data-username="{{ $u->username }}" data-role="{{ $u->role }}" data-active="{{ $u->is_active ? 1 : 0 }}" onclick="confirmToggleActive(Number(this.dataset.id), this.dataset.name, this.dataset.username, this.dataset.role, Number(this.dataset.active))" class="px-2.5 py-1 rounded-lg border border-border-subtle dark:border-slate-700 bg-surface-white dark:bg-slate-800 hover:bg-background-subtle text-xs transition-colors cursor-pointer {{ $u->is_active ? 'text-text-muted hover:text-red-600 dark:hover:text-red-400' : 'text-emerald-700 dark:text-emerald-400 font-semibold hover:bg-emerald-50 dark:hover:bg-emerald-950/40' }}">
-                                            {{ $u->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                                        </button>
+                                        <div class="flex items-center justify-end gap-1.5">
+                                            <button type="button" id="resetBtn-{{ $u->id }}" data-id="{{ $u->id }}" data-name="{{ $u->name }}" data-username="{{ $u->username }}" data-role="{{ $u->role }}" onclick="openResetPasswordModal(this.dataset.id, this.dataset.name, this.dataset.username, this.dataset.role)" class="px-2.5 py-1 rounded-lg border border-border-subtle dark:border-slate-700 bg-surface-white dark:bg-slate-800 hover:bg-background-subtle text-xs text-text-muted hover:text-secondary dark:text-slate-400 dark:hover:text-blue-400 transition-colors cursor-pointer">
+                                                Reset Password
+                                            </button>
+                                            <button type="button" id="toggleBtn-{{ $u->id }}" data-id="{{ $u->id }}" data-name="{{ $u->name }}" data-username="{{ $u->username }}" data-role="{{ $u->role }}" data-active="{{ $u->is_active ? 1 : 0 }}" onclick="confirmToggleActive(Number(this.dataset.id), this.dataset.name, this.dataset.username, this.dataset.role, Number(this.dataset.active))" class="px-2.5 py-1 rounded-lg border border-border-subtle dark:border-slate-700 bg-surface-white dark:bg-slate-800 hover:bg-background-subtle text-xs transition-colors cursor-pointer {{ $u->is_active ? 'text-text-muted hover:text-red-600 dark:hover:text-red-400' : 'text-emerald-700 dark:text-emerald-400 font-semibold hover:bg-emerald-50 dark:hover:bg-emerald-950/40' }}">
+                                                {{ $u->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                            </button>
+                                        </div>
+                                    @else
+                                        <span class="text-[11px] text-text-muted">Akun Anda</span>
                                     @endif
                                 </td>
                             @endif
@@ -310,6 +317,79 @@
         </div>
     </div>
 </div>
+
+<!-- Modal: Reset Password Akun oleh Owner -->
+<div id="resetPasswordModal" class="modal-backdrop hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="resetPasswordTitle">
+    <div class="bg-surface-white dark:bg-slate-900 rounded-3xl max-w-md w-full max-h-[calc(100dvh_-_2rem)] overflow-y-auto p-6 shadow-2xl border border-border-subtle dark:border-slate-800">
+        <div class="flex items-start gap-3.5 mb-4">
+            <div class="w-11 h-11 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-secondary dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-100 dark:border-blue-900/50">
+                <span class="material-symbols-outlined text-[24px]" aria-hidden="true">key</span>
+            </div>
+            <div class="min-w-0 flex-1">
+                <h2 class="font-bold text-base text-text-main dark:text-white leading-tight" id="resetPasswordTitle">Reset Password Akun</h2>
+                <p class="text-xs text-text-muted mt-0.5">Password lama tidak diperlukan dan akan langsung diganti</p>
+            </div>
+            <button type="button" onclick="closeModal('resetPasswordModal')" class="text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 p-1 -mr-1 -mt-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer" aria-label="Tutup">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+            </button>
+        </div>
+
+        <div class="bg-background-canvas dark:bg-slate-800/60 rounded-2xl p-3.5 border border-border-subtle dark:border-slate-700/60 mb-4 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 truncate">
+                    <span class="material-symbols-outlined text-[16px] text-slate-500 dark:text-slate-400" aria-hidden="true">person</span>
+                    <span class="font-bold text-sm text-text-main dark:text-white truncate" id="resetModalUserName">-</span>
+                </div>
+                <span class="font-mono text-xs text-slate-600 dark:text-slate-300 font-semibold bg-surface-white dark:bg-slate-800 px-2 py-0.5 rounded-md border border-border-subtle dark:border-slate-700 shrink-0" id="resetModalUserUsername">@-</span>
+            </div>
+            <div class="flex items-center justify-between text-xs text-text-muted pt-2 border-t border-border-subtle dark:border-slate-700/40">
+                <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Peran Akses:</span>
+                <span id="resetModalRoleBadge"></span>
+            </div>
+        </div>
+
+        <form id="resetPasswordForm" onsubmit="submitResetPassword(event)" class="flex flex-col gap-3.5 text-xs">
+            @csrf
+            <div>
+                <label class="font-bold block text-text-main dark:text-white mb-1.5" for="resetPasswordInput">Password Baru *</label>
+                <div class="relative">
+                    <input type="password" id="resetPasswordInput" autocomplete="new-password" required
+                           class="w-full px-3.5 py-2.5 pr-11 rounded-xl bg-background-canvas dark:bg-slate-800 border border-border-subtle dark:border-slate-700 text-text-main dark:text-white font-mono outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition-all"
+                           placeholder="Minimal 8 karakter, huruf & angka" aria-describedby="resetPasswordHint">
+                    <button type="button" id="resetPasswordToggle" class="absolute right-2 top-1/2 -translate-y-1/2 grid place-items-center min-h-9 min-w-9 rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer" aria-label="Tampilkan atau sembunyikan password baru">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+                    </button>
+                </div>
+                <p id="resetPasswordHint" class="text-[11px] text-text-muted mt-1.5">Minimal 8 karakter, mengandung huruf dan angka.</p>
+            </div>
+            <div>
+                <label class="font-bold block text-text-main dark:text-white mb-1.5" for="resetPasswordConfirm">Ulangi Password Baru *</label>
+                <div class="relative">
+                    <input type="password" id="resetPasswordConfirm" autocomplete="new-password" required
+                           class="w-full px-3.5 py-2.5 pr-11 rounded-xl bg-background-canvas dark:bg-slate-800 border border-border-subtle dark:border-slate-700 text-text-main dark:text-white font-mono outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition-all"
+                           placeholder="Ketik ulang password baru" aria-describedby="resetPasswordMatchHint">
+                    <button type="button" id="resetPasswordConfirmToggle" class="absolute right-2 top-1/2 -translate-y-1/2 grid place-items-center min-h-9 min-w-9 rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer" aria-label="Tampilkan atau sembunyikan ulangi password baru">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+                    </button>
+                </div>
+                <p id="resetPasswordMatchHint" class="text-[11px] text-text-muted mt-1.5">Harus sama persis dengan password baru.</p>
+            </div>
+
+            <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-[11px] text-amber-900 dark:text-amber-200 flex items-start gap-2 leading-relaxed">
+                <span class="material-symbols-outlined text-[16px] text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true">info</span>
+                <span>Setelah disimpan, sampaikan password baru kepada pengguna. Jika pengguna sedang login di perangkat lain, sesi tersebut tetap berjalan sampai mereka logout.</span>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-border-subtle dark:border-slate-800">
+                <button type="button" onclick="closeModal('resetPasswordModal')" class="min-h-11 px-4 py-2.5 rounded-xl bg-surface-white dark:bg-slate-800 border border-border-subtle dark:border-slate-700 text-text-muted hover:text-text-main dark:hover:text-white font-semibold transition-colors cursor-pointer">Batal</button>
+                <button type="submit" id="resetPasswordSubmitBtn" class="min-h-11 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer active:scale-95">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock_reset</span>
+                    <span id="resetPasswordSubmitText">Simpan Password Baru</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -410,9 +490,14 @@ async function submitAddUser(e) {
                 </td>
                 ${isOwnerRole ? `
                     <td class="p-3.5 text-right">
-                        <button type="button" id="toggleBtn-${res.user.id}" data-id="${res.user.id}" data-name="${escapeHtml(res.user.name)}" data-username="${escapeHtml(res.user.username)}" data-role="${escapeHtml(res.user.role)}" data-active="1" onclick="confirmToggleActive(Number(this.dataset.id), this.dataset.name, this.dataset.username, this.dataset.role, Number(this.dataset.active))" class="px-2.5 py-1 rounded-lg border border-border-subtle dark:border-slate-700 bg-surface-white dark:bg-slate-800 hover:bg-background-subtle text-xs text-text-muted hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer">
-                            Nonaktifkan
-                        </button>
+                        <div class="flex items-center justify-end gap-1.5">
+                            <button type="button" id="resetBtn-${res.user.id}" data-id="${res.user.id}" data-name="${escapeHtml(res.user.name)}" data-username="${escapeHtml(res.user.username)}" data-role="${escapeHtml(res.user.role)}" onclick="openResetPasswordModal(this.dataset.id, this.dataset.name, this.dataset.username, this.dataset.role)" class="px-2.5 py-1 rounded-lg border border-border-subtle dark:border-slate-700 bg-surface-white dark:bg-slate-800 hover:bg-background-subtle text-xs text-text-muted hover:text-secondary dark:text-slate-400 dark:hover:text-blue-400 transition-colors cursor-pointer">
+                                Reset Password
+                            </button>
+                            <button type="button" id="toggleBtn-${res.user.id}" data-id="${res.user.id}" data-name="${escapeHtml(res.user.name)}" data-username="${escapeHtml(res.user.username)}" data-role="${escapeHtml(res.user.role)}" data-active="1" onclick="confirmToggleActive(Number(this.dataset.id), this.dataset.name, this.dataset.username, this.dataset.role, Number(this.dataset.active))" class="px-2.5 py-1 rounded-lg border border-border-subtle dark:border-slate-700 bg-surface-white dark:bg-slate-800 hover:bg-background-subtle text-xs text-text-muted hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer">
+                                Nonaktifkan
+                            </button>
+                        </div>
                     </td>
                 ` : ''}
             `;
@@ -435,6 +520,138 @@ async function submitAddUser(e) {
         }
     }
 }
+
+// ===== Reset Password oleh Owner =====
+let currentResetTarget = null;
+
+function openResetPasswordModal(id, name, username, role) {
+    currentResetTarget = { id: Number(id), name, username, role };
+
+    const modal = document.getElementById('resetPasswordModal');
+    if (!modal) return;
+
+    document.getElementById('resetModalUserName').textContent = name;
+    document.getElementById('resetModalUserUsername').textContent = '@' + username;
+
+    const roleBadges = {
+        owner: '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60">OWNER</span>',
+        kasir: '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60">KASIR</span>',
+        gudang: '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">GUDANG</span>',
+        pembeli: '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">PEMBELI</span>'
+    };
+    document.getElementById('resetModalRoleBadge').innerHTML = roleBadges[role] || (role ? role.toUpperCase() : '-');
+
+    const pw = document.getElementById('resetPasswordInput');
+    const confirm = document.getElementById('resetPasswordConfirm');
+    pw.value = '';
+    confirm.value = '';
+    pw.type = 'password';
+    confirm.type = 'password';
+    document.getElementById('resetPasswordMatchHint').textContent = 'Harus sama persis dengan password baru.';
+    document.getElementById('resetPasswordMatchHint').className = 'text-[11px] text-text-muted mt-1.5';
+
+    openModal('resetPasswordModal');
+    setTimeout(() => document.getElementById('resetPasswordInput')?.focus(), 60);
+}
+
+function refreshResetMatch() {
+    const pw = document.getElementById('resetPasswordInput');
+    const confirm = document.getElementById('resetPasswordConfirm');
+    const hint = document.getElementById('resetPasswordMatchHint');
+    if (!pw || !confirm || !hint) return;
+    if (confirm.value === '') {
+        hint.textContent = 'Harus sama persis dengan password baru.';
+        hint.className = 'text-[11px] text-text-muted mt-1.5';
+        return;
+    }
+    const matches = confirm.value === pw.value;
+    hint.textContent = matches ? 'Konfirmasi password sudah cocok.' : 'Konfirmasi password belum cocok.';
+    hint.className = 'text-[11px] mt-1.5 font-semibold ' + (matches ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400');
+}
+
+function toggleResetPasswordField(inputId) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    input.type = input.type === 'password' ? 'text' : 'password';
+}
+
+async function submitResetPassword(e) {
+    e.preventDefault();
+    if (!currentResetTarget) return;
+
+    const pw = document.getElementById('resetPasswordInput');
+    const confirm = document.getElementById('resetPasswordConfirm');
+    const submitBtn = document.getElementById('resetPasswordSubmitBtn');
+    const submitText = document.getElementById('resetPasswordSubmitText');
+
+    if (pw.value.length < 8 || !/[A-Za-z]/.test(pw.value) || !/[0-9]/.test(pw.value)) {
+        showToast('Password baru minimal 8 karakter dan mengandung huruf serta angka.', 'error');
+        pw.focus();
+        return;
+    }
+    if (pw.value !== confirm.value) {
+        showToast('Konfirmasi password belum cocok dengan password baru.', 'error');
+        confirm.focus();
+        return;
+    }
+
+    const token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+    const originalText = submitText.textContent;
+    submitBtn.disabled = true;
+    submitText.textContent = 'Menyimpan...';
+
+    try {
+        const resp = await fetch(`{{ url('api/roles') }}/${currentResetTarget.id}/reset-password`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': token
+            },
+            body: JSON.stringify({
+                password: pw.value,
+                password_confirmation: confirm.value
+            })
+        });
+        const res = await resp.json().catch(() => ({}));
+        if (!resp.ok || !res.success) throw new Error(res.message || 'Gagal mereset password akun.');
+
+        closeModal('resetPasswordModal');
+        showToast(res.message || 'Password berhasil direset.', 'success');
+
+        const row = document.getElementById(`userRow-${currentResetTarget.id}`);
+        if (row) {
+            const highlightClasses = ['bg-emerald-50/80', 'dark:bg-emerald-950/40', 'border-l-4', 'border-l-emerald-600'];
+            row.classList.add(...highlightClasses);
+            setTimeout(() => row.classList.remove(...highlightClasses), 2500);
+        }
+        currentResetTarget = null;
+    } catch (err) {
+        showToast('Error: ' + err.message, 'error');
+    } finally {
+        submitBtn.disabled = false;
+        submitText.textContent = originalText;
+    }
+}
+
+// Wire reset-password modal inputs (match indicator + show/hide toggles)
+document.addEventListener('DOMContentLoaded', function () {
+    const pw = document.getElementById('resetPasswordInput');
+    const confirm = document.getElementById('resetPasswordConfirm');
+    pw?.addEventListener('input', refreshResetMatch);
+    confirm?.addEventListener('input', refreshResetMatch);
+
+    document.getElementById('resetPasswordToggle')?.addEventListener('click', function () {
+        toggleResetPasswordField('resetPasswordInput');
+        this.querySelector('.material-symbols-outlined').textContent =
+            document.getElementById('resetPasswordInput').type === 'password' ? 'visibility' : 'visibility_off';
+    });
+    document.getElementById('resetPasswordConfirmToggle')?.addEventListener('click', function () {
+        toggleResetPasswordField('resetPasswordConfirm');
+        this.querySelector('.material-symbols-outlined').textContent =
+            document.getElementById('resetPasswordConfirm').type === 'password' ? 'visibility' : 'visibility_off';
+    });
+});
 
 // Confirmation Dialog State
 let currentToggleTarget = null;

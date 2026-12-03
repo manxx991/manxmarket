@@ -357,7 +357,8 @@
 </div>
 @endsection
 
-@push('scripts')
+@push('page-scripts')
+<script defer src="{{ asset('assets/js/qrcode.min.js') }}"></script>
 <script>
 // EMVCo QRIS CCITT-16 Checksum Calculation
 function crc16_ccitt(str) {

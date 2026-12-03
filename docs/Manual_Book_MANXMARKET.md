@@ -10,11 +10,11 @@
 | Pengguna | Owner, kasir, petugas gudang, pembeli, administrator |
 | Versi aplikasi | Laravel Framework `^13.0`; PHP `^8.3` |
 
-> **Catatan:** Working copy ini tidak memiliki metadata Git, sehingga URL repository, branch, dan commit tidak dapat dipastikan. Konfirmasikan alamat server dan identitas toko dengan administrator. Jangan memasukkan password, API key, atau rahasia konfigurasi. Screenshot masih placeholder; screening lokal bukan pengganti uji penerimaan pada deployment toko.
+> **Catatan:** Repository source code tersedia pada GitHub (lihat [Subbab 2.1](#21-source-code-aplikasi)). Working copy ini tidak memiliki metadata Git, sehingga branch dan commit yang dipakai saat pemeriksaan tidak dapat dipastikan. Konfirmasikan alamat server dan identitas toko dengan administrator. Jangan memasukkan password, API key, atau rahasia konfigurasi. Screenshot masih placeholder; screening lokal bukan pengganti uji penerimaan pada deployment toko.
 
 ## PRAKATA
 
-Manual ini menjelaskan pemasangan dan penggunaan MANXMARKET berdasarkan source yang tersedia, termasuk rute, controller, tampilan, konfigurasi, migration, seeder, skrip startup, skrip backup, serta README. Working copy tidak memiliki metadata Git; URL repository, branch, dan commit belum diverifikasi.
+Manual ini menjelaskan pemasangan dan penggunaan MANXMARKET berdasarkan source yang tersedia, termasuk rute, controller, tampilan, konfigurasi, migration, seeder, skrip startup, skrip backup, serta README. Tautan repository dicantumkan pada Subbab 2.1. Working copy tidak memiliki metadata Git, sehingga branch dan commit yang dipakai saat pemeriksaan belum dapat dipastikan.
 
 MANXMARKET mencatat transaksi kasir, produk dan stok, pembayaran piutang, serta laporan. `composer.json` menetapkan Laravel Framework `^13.0` dan PHP `^8.3`; `composer.lock` mengunci Laravel Framework `v13.44.1` pada source yang diperiksa. PHPUnit untuk screening ini dijalankan dengan PHP XAMPP 8.3.37; PHP CLI default yang mula-mula terdeteksi adalah 8.1.10 dan tidak memenuhi syarat proyek. Gunakan PHP 8.3 atau lebih baru untuk Composer, Artisan, dan web server.
 
@@ -136,7 +136,7 @@ Flowchart berikut merangkum hubungan antara inventaris, kasir, pembayaran, piuta
 
 ### 2.1 Source code aplikasi
 
-Source utama berada di direktori proyek yang memuat `artisan`. Working copy ini tidak memiliki metadata Git; minta URL repository atau arsip dan identitas release dari administrator.
+Source utama berada di direktori proyek yang memuat `artisan`. Repository source code tersedia di [GitHub MANXMARKET](https://github.com/manxx991/manxmarket). Working copy ini tidak memiliki metadata Git, sehingga branch dan commit yang dipakai saat pemeriksaan tidak dapat dipastikan.
 
 | Lokasi | Kegunaan |
 | --- | --- |

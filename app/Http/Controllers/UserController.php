@@ -7,6 +7,7 @@ use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 
 class UserController extends Controller
 {
@@ -169,6 +170,59 @@ class UserController extends Controller
                 'username' => $user->username,
                 'role' => $user->role,
                 'is_active' => $newStatus,
+            ],
+        ]);
+    }
+
+    /**
+     * Owner mereset password akun staf tanpa perlu password lama.
+     * Password baru diketik manual oleh owner, bukan dibuat acak, supaya
+     * dapat langsung diserahkan ke pemilik akun di toko.
+     */
+    public function resetPassword(Request $request, $id)
+    {
+        $currentUser = Auth::user();
+        if ($currentUser->role !== 'owner') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya Owner yang berwenang mereset password akun.',
+            ], 403);
+        }
+
+        $user = User::findOrFail($id);
+
+        if ($user->id === $currentUser->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gunakan menu Ganti Password Saya untuk mengubah password akun sendiri.',
+            ], 400);
+        }
+
+        $validated = $request->validate([
+            'password' => [
+                'required',
+                'string',
+                'confirmed',
+                Password::min(8)->letters()->numbers(),
+            ],
+        ], [
+            'password.required' => 'Password baru wajib diisi.',
+            'password.confirmed' => 'Konfirmasi password baru tidak cocok.',
+            'password.min' => 'Password baru minimal 8 karakter.',
+            'password.letters' => 'Password baru harus mengandung huruf.',
+            'password.numbers' => 'Password baru harus mengandung angka.',
+        ]);
+
+        $user->forceFill(['password' => Hash::make($validated['password'])])->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => "Password akun {$user->name} (@{$user->username}) berhasil direset.",
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'username' => $user->username,
+                'role' => $user->role,
             ],
         ]);
     }
