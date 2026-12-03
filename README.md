@@ -4,10 +4,13 @@ MANXMARKET adalah aplikasi web kasir (POS) untuk penjualan ritel dan grosir. Kas
 
 README ini merangkum aplikasi Laravel pada source yang tersedia. `docs/PRD.md` berisi rancangan lama, sedangkan `docs/Manual_Book_MANXMARKET.md` adalah panduan instalasi dan penggunaan yang mengikuti perilaku source saat ini. Gunakan keduanya dengan memeriksa fitur dan versi pada source, bukan menganggap seluruh rancangan lama sudah tersedia.
 
+Status singkat: suite otomatis lulus (174 test PHPUnit dan 33 test `node:test`) dan CI GitHub Actions hijau pada commit terakhir branch `main`. Rincian perintah dan batasannya ada di bagian [Pengujian dan pengembangan](#pengujian-dan-pengembangan).
+
 ## Spesifikasi
 
 | Komponen | Spesifikasi |
 | --- | --- |
+| Repositori | `https://github.com/manxx991/manxmarket`, branch `main` |
 | Aplikasi | Laravel Framework `^13.0`, PHP `^8.3`; lock yang diperiksa: Laravel Framework `v13.44.1` |
 | Basis data operasional | MySQL; migrasi tersedia di `database/migrations/` |
 | Antarmuka | Blade, Tailwind CSS, Vite, dan JavaScript |
@@ -15,6 +18,7 @@ README ini merangkum aplikasi Laravel pada source yang tersedia. `docs/PRD.md` b
 | Akses | Browser desktop atau seluler; tersedia tema terang dan gelap |
 | Gambar produk | JPG, PNG, atau WebP, maksimal 2 MB per unggahan |
 | Struk | Cetak dari browser dengan pilihan kertas thermal 58 mm atau 80 mm |
+| Pengujian | PHPUnit (SQLite `:memory:`) dan `node:test` untuk perilaku JavaScript |
 
 Kode aplikasi berada di `app/`, tampilan di `resources/views/`, rute di `routes/web.php`, dan aset kasir di `public/assets/js/`. Data bisnis disimpan dalam tabel pengguna, kategori, produk, aturan grosir, transaksi dan itemnya, mutasi stok, piutang, pembayaran piutang, serta pengaturan toko. Transaksi kasir dan perubahan stok terkait ditangani dalam transaksi basis data.
 
@@ -24,6 +28,8 @@ Diagram ringkas lokasi komponen utama:
 
 ```text
 MANXMARKET/
+├── .github/
+│   └── workflows/ci.yml
 ├── app/
 │   ├── Http/Controllers/
 │   ├── Models/
@@ -35,31 +41,37 @@ MANXMARKET/
 │   ├── factories/
 │   ├── migrations/
 │   ├── seeders/
-│   └── backups/
+│   └── backups/          (lokal, diabaikan Git)
 ├── docs/
 ├── public/
-│   └── assets/
-│       ├── js/
-│       └── produk/
+│   ├── assets/
+│   │   ├── js/
+│   │   └── produk/
+│   └── build/            (hasil Vite, diabaikan Git)
 ├── resources/
 │   ├── css/
 │   ├── js/
 │   └── views/
+│       ├── password/
+│       └── vendor/pagination/
 ├── routes/
 ├── storage/
-├── tests/Feature/
-├── node_modules/
-├── vendor/
+├── tests/
+│   ├── Feature/
+│   └── js/
+├── node_modules/         (dibuat npm)
+├── vendor/               (dibuat Composer)
 ├── .env.example
 ├── artisan
 ├── backup.bat
 ├── composer.json
 ├── package.json
 ├── phpunit.xml
+├── server.php
 └── start.bat
 ```
 
-`app/Http/Controllers/`, `app/Models/`, dan `app/Services/` berisi alur bisnis; migration dan seeder ada di `database/`; tampilan Blade ada di `resources/views/`. Gambar produk baru disimpan di `public/assets/produk/` dan disajikan oleh web server. `vendor/` dan `node_modules/` dibuat oleh Composer/npm, bukan source yang perlu ditambahkan ke Git. Folder `database/backups/` bersifat lokal dan dapat berisi dump dengan data sensitif; jangan mengunggahnya ke repositori.
+`app/Http/Controllers/`, `app/Models/`, dan `app/Services/` berisi alur bisnis; migration dan seeder ada di `database/`; tampilan Blade ada di `resources/views/`. Override pagination harus berada di `resources/views/vendor/pagination/` agar namespace `pagination::` memuatnya; berkas dengan nama sama di `resources/views/pagination/` diabaikan Laravel. Gambar produk baru disimpan di `public/assets/produk/` dan disajikan oleh web server. `vendor/` dan `node_modules/` dibuat oleh Composer/npm, bukan source yang perlu ditambahkan ke Git. Folder `database/backups/` bersifat lokal dan dapat berisi dump dengan data sensitif; jangan mengunggahnya ke repositori.
 
 ## Fungsi aplikasi
 
@@ -70,7 +82,7 @@ MANXMARKET/
 - **Transaksi (`/transactions`):** Cari dan filter nota, lihat detail, cetak ulang, serta batalkan nota melalui tindakan *void* khusus Owner. Void mengembalikan stok dan memerlukan alasan; nota piutang yang sudah menerima pembayaran tidak dapat di-void.
 - **Piutang (`/receivables`):** Pantau tagihan yang belum lunas, catat cicilan atau pelunasan tunai/QRIS, dan lihat riwayat pembayaran. Daftar tagihan lunas tersedia melalui riwayat transaksi dan portal pembeli, bukan daftar piutang aktif.
 - **Laporan (`/reports`):** Pantau omzet, diskon, HPP, estimasi laba kotor, metode pembayaran, penerimaan cicilan, serta produk terlaris. Laporan transaksi dapat diekspor sebagai CSV.
-- **Akun dan pengaturan (`/roles`, `/settings`):** Owner membuat akun dengan plafon kredit saat pendaftaran pembeli, mengatur status aktif akun, serta mengisi identitas toko, teks struk, dan payload QRIS merchant.
+- **Akun dan keamanan (`/roles`, `/password`):** Owner membuat akun dengan plafon kredit saat pendaftaran pembeli, mengatur status aktif akun, dan mereset password staf. Setiap pengguna yang sudah login dapat mengganti password sendiri melalui halaman **Ganti Password** atau ikon kunci di sidebar. Owner juga mengisi identitas toko, teks struk, dan payload QRIS merchant di **Pengaturan** (`/settings`).
 - **Portal pembeli (`/portal`):** Pembeli melihat katalog, transaksi sendiri, saldo plafon, dan riwayat piutangnya. Owner dapat membuka portal untuk memantau pelanggan.
 
 ### Hak akses
@@ -84,6 +96,17 @@ MANXMARKET/
 
 Kasir hanya dapat mendaftarkan akun `pembeli` dari POS. Akun baru tersebut mendapat plafon kredit `0` dan tidak dapat berbelanja tempo. Owner dapat menentukan plafon saat membuat akun pembeli melalui `/roles`, tetapi **belum tersedia fungsi untuk mengubah plafon akun yang sudah dibuat**. Akses ke rute lain dibatasi berdasarkan peran di server.
 
+### Password dan pemulihan akun
+
+Aplikasi tidak memakai email, sehingga tidak ada tautan reset password melalui surel. Pemulihan akun dilakukan secara operasional di toko:
+
+- **Ganti password sendiri:** semua peran dapat membuka `/password` (ikon kunci pada sidebar) dan memasukkan password lama. Password baru minimal 8 karakter, harus mengandung huruf dan angka, serta tidak boleh sama dengan password lama. Setelah tersimpan, sesi diperbarui dan password lama langsung tidak berlaku.
+- **Reset oleh Owner:** pada `/roles`, tombol **Reset Password** di setiap baris akun membuka dialog untuk menetapkan password baru tanpa perlu password lama. Reset untuk akun sendiri tidak tersedia lewat jalur ini; gunakan halaman Ganti Password. Endpoint reset dibatasi untuk Owner dan dilindungi throttle.
+- **Akun nonaktif:** status nonaktif langsung menghentikan akses akun pada permintaan berikutnya. Mengaktifkan kembali akun tidak mengubah password-nya.
+- **Lupa password tanpa bisa login:** hubungi Owner untuk reset. Petunjuk ini juga tampil di halaman login.
+
+Sesi yang sedang aktif di perangkat lain tidak diputus otomatis saat password direset; sesi tersebut berakhir ketika pengguna logout atau akun dinonaktifkan.
+
 ## Persyaratan instalasi
 
 - PHP 8.3 atau lebih baru, beserta ekstensi Laravel dan driver database yang dipilih (`pdo_mysql` untuk MySQL). Untuk pengujian, sediakan `pdo_sqlite`. Pastikan versi PHP di CLI, Composer, dan web server sama-sama memenuhi syarat proyek.
@@ -95,7 +118,7 @@ Kasir hanya dapat mendaftarkan akun `pembeli` dari POS. Akun baru tersebut menda
 
 Langkah berikut memakai Windows PowerShell dan MySQL lokal, sesuai penggunaan proyek ini dengan XAMPP. Jalankan dari folder proyek. Jika PHP XAMPP belum ada di `PATH`, gunakan path executable PHP XAMPP (umumnya `C:\xampp\php\php.exe`) untuk mengganti perintah `php` di bawah. Pastikan Composer memakai instalasi PHP yang sama.
 
-1. Dapatkan source dan identitas release dari administrator. Working copy ini tidak memiliki metadata Git untuk memastikan URL repository, branch, atau commit. Pastikan PHP CLI yang dipakai Composer dan Artisan adalah 8.3 atau lebih baru sebelum memasang dependensi.
+1. Dapatkan source dari repositori `https://github.com/manxx991/manxmarket` (branch `main`) dan catat commit yang dipasang, misalnya dengan `git log -1 --format=%H`. Pastikan PHP CLI yang dipakai Composer dan Artisan adalah 8.3 atau lebih baru sebelum memasang dependensi.
 
    ```powershell
    php -v
@@ -169,7 +192,7 @@ Langkah berikut memakai Windows PowerShell dan MySQL lokal, sesuai penggunaan pr
 
 ### Menggunakan ekspor database lokal (alternatif instalasi baru)
 
-Folder kerja ini memuat `database/backups/db_manxmarket.sql`. Pemeriksaan struktur menemukan tabel aplikasi, data untuk pengguna, transaksi, produk, piutang, pengaturan toko, serta enam catatan migration. Pemeriksaan ini tidak membuktikan dump sesuai dengan source atau migration release lain. Dump dikecualikan oleh `.gitignore`, tidak tersedia otomatis setelah clone, dan dapat memuat data sensitif. Administrator harus memverifikasi asal serta isi dump sebelum menyetujui pemakaiannya. **Jangan impor ke database berisi data:** gunakan database MySQL kosong dan atur `DB_DATABASE` sesuai target.
+Folder kerja pengembang mungkin memuat `database/backups/db_manxmarket.sql`. Pemeriksaan struktur menemukan tabel aplikasi, data untuk pengguna, transaksi, produk, piutang, pengaturan toko, serta catatan migration. Pemeriksaan ini tidak membuktikan dump sesuai dengan source atau migration release lain. Dump dikecualikan oleh `.gitignore`, tidak tersedia otomatis setelah clone, dan dapat memuat data sensitif. Administrator harus memverifikasi asal serta isi dump sebelum menyetujui pemakaiannya. **Jangan impor ke database berisi data:** gunakan database MySQL kosong dan atur `DB_DATABASE` sesuai target.
 
 Gunakan alur ini sebagai pengganti langkah 4 dan 5 instalasi database baru di atas. Setelah dependensi terpasang dan `.env` dikonfigurasi, pilih salah satu cara impor berikut.
 
@@ -206,7 +229,7 @@ Gambar produk baru disimpan di `public/assets/produk/`; pastikan direktori ini d
 ### Menyiapkan toko dan produk
 
 1. Login sebagai Owner. Buka **Pengaturan** (`/settings`) dan isi identitas toko serta teks struk. Untuk transaksi QRIS nyata, masukkan payload QRIS statis yang benar-benar diterbitkan untuk merchant Anda; uji pemindaian dengan aplikasi pembayaran sebelum digunakan.
-2. Buka **Akun & Hak Akses** (`/roles`) untuk menyiapkan akun staf/pembeli. Jika pembeli akan bertransaksi tempo, isi plafon saat membuat akunnya. Plafon akun yang sudah ada belum dapat diubah lewat antarmuka.
+2. Buka **Akun & Hak Akses** (`/roles`) untuk menyiapkan akun staf/pembeli. Jika pembeli akan bertransaksi tempo, isi plafon saat membuat akunnya. Plafon akun yang sudah ada belum dapat diubah lewat antarmuka. Gunakan tombol **Reset Password** bila staf lupa password; akun sendiri diubah lewat halaman **Ganti Password**.
 3. Login sebagai Owner atau Gudang, lalu buka **Inventaris** (`/inventory`). Tambah kategori dan produk dengan SKU, harga eceran, satuan, stok awal, serta aturan grosir bila perlu. Unggah gambar bila tersedia.
 4. Gunakan mutasi stok untuk barang masuk/keluar, atau **Edit Sisa Stok** untuk mencatat hasil hitung fisik. Lihat **History Stok** untuk menelusuri perubahan tiap produk.
 
@@ -243,17 +266,40 @@ Jalankan pemeriksaan dari direktori proyek:
 npm run build
 ```
 
-`phpunit.xml` mengatur pengujian memakai SQLite `:memory:` dan konfigurasi cache khusus tes. Pastikan ekstensi `pdo_sqlite` aktif; jangan mengganti target pengujian ke basis data operasional. Saat mengubah Blade, jalankan `php artisan view:clear`. Untuk pengembangan aset dengan pemantauan perubahan, jalankan `npm run dev` di terminal lain saat server Laravel berjalan.
+Pada lingkungan dengan beberapa versi PHP, jalankan PHPUnit memakai PHP 8.3+ secara eksplisit; PHP 8.1 akan berhenti pada `platform_check.php` Composer.
 
-### Hasil screening fitur, 1 Desember 2026
+`phpunit.xml` mengatur pengujian memakai SQLite `:memory:`, `APP_URL=http://localhost`, dan konfigurasi cache khusus tes. `APP_URL` dipaku di root agar rute tidak ikut ter-prefix subdirektori saat aplikasi dipasang di subfolder. Jangan mengganti target pengujian ke basis data operasional.
 
-Pemeriksaan desktop lokal mencakup pencarian dan keranjang POS beserta harga grosir, pencarian transaksi, ringkasan piutang, portal pembeli dan riwayat cicilan, katalog/mutasi/kategori inventaris, daftar akun dan formulir tambah akun (dibuka lalu dibatalkan), tampilan pengaturan dan simulasi QRIS, serta tampilan laporan. Alur yang dicoba berjalan; ini bukan bukti bahwa seluruh fitur bebas bug. Checkout, pembayaran piutang, void, perubahan stok atau akun, dan penyimpanan pengaturan tidak dikirim karena akan mengubah data.
+Untuk pengujian perilaku JavaScript (render Blade, isolasi struk, escaping XSS, dan alur hapus inventaris):
 
-Suite PHPUnit dijalankan dengan PHP 8.3.37: **145 test, 188 assertion, 125 gagal**. Salah satu test login menerima 404 untuk `GET /login`, walaupun `php artisan route:list` mendaftarkan 35 rute termasuk `/login`. Penyebab perbedaan antara request test dan daftar rute belum diketahui dan perlu diperiksa sebelum suite dinyatakan lulus. Hasil ini mencatat kondisi saat screening, bukan klaim bahwa seluruh alur aplikasi live gagal.
+```powershell
+node --test tests/js/xss.test.mjs tests/js/inventory-deletion.test.mjs
+```
+
+`node --test tests/js` tanpa nama berkas tidak dipakai karena Node memperlakukan argumen direktori sebagai berkas. Jika `php` di `PATH` masih 8.1, awali perintah dengan PATH PHP 8.3+, misalnya:
+
+```powershell
+$env:PATH = "D:\laragon\bin\php\php-8.4.27-Win32-vs17-x64;$env:PATH"
+node --test tests/js/xss.test.mjs tests/js/inventory-deletion.test.mjs
+```
+
+Saat mengubah Blade, jalankan `php artisan view:clear`. Untuk pengembangan aset dengan pemantauan perubahan, jalankan `npm run dev` di terminal lain saat server Laravel berjalan. Skrip `start.bat` menjalankan server pengembangan PHP pada `http://127.0.0.1:8000` dengan router `server.php`; skrip ini memilih PHP dari XAMPP, Laragon, atau `PATH` dan mengaktifkan opcache bila tersedia.
+
+### Status verifikasi, 4 Desember 2026
+
+- `php artisan test --without-tty --compact`: **174 test, 811 assertion, lulus**, dijalankan dengan PHP 8.4.27.
+- `node --test` pada kedua berkas `tests/js/`: **33 test lulus**.
+- `npm run build` berhasil dan `public/assets/js/app.min.js` hasil build identik dengan berkas yang di-commit; CI memeriksa kesamaan ini.
+- Alur reset password Owner dan ganti password mandiri diuji lewat feature test, bukan hanya pemeriksaan tampilan.
+- CI GitHub Actions pada commit ini berstatus *success*.
+
+Catatan: hasil ini membuktikan suite otomatis lulus pada konfigurasi tes, bukan jaminan bahwa setiap alur bisnis pada data nyata bebas bug. Checkout, void, dan perubahan stok tetap perlu diuji pada basis data terpisah sebelum dipakai di toko.
 
 ## Cadangan data dan catatan operasional
 
-Ekspor manual `database/backups/db_manxmarket.sql` berbeda dari keluaran `backup.bat`. Skrip menetapkan lokasi `mysqldump`, database `db_manxmarket`, user `root`, folder lokal `D:\laragon\backups\db_manxmarket\`, folder OneDrive pada profil pengguna tertentu, dan retensi tujuh hari secara hardcoded. Skrip tidak meminta password secara interaktif. Jangan jalankan di mesin lain sebelum administrator memeriksa target database, mengamankan akses, dan mengganti semua path/koneksi. **Skrip tidak terjadwal otomatis.** Jadwalkan terpisah, simpan backup di luar web root dengan akses terbatas, dan uji pemulihan ke database kosong terisolasi. Cadangkan gambar produk secara terpisah.
+Ekspor manual `database/backups/db_manxmarket.sql` berbeda dari keluaran `backup.bat`. Skrip `backup.bat` di repositori bersifat portabel: `mysqldump.exe` diambil dari `PATH` kecuali diarahkan lain, `DB_USER` dapat diisi lewat environment (default `root`), folder lokal memakai `%USERPROFILE%\manxmarket_backups`, dan folder offsite mengikuti `%OneDrive%` bila ada. Skrip menulis ke berkas `.tmp` lalu mengganti nama setelah ukuran terverifikasi, menyimpan riwayat di `backup_history.log`, menyalin ke OneDrive dan drive eksternal (`E:`–`H:`), serta merotasi berkas lebih tua dari 7 hari.
+
+Sesuaikan `DB_NAME` dan kredensial sebelum dipakai. **Skrip tidak meminta password secara interaktif**; bila akun MySQL Anda memakai password, atur konfigurasi kredensial MySQL yang sesuai lebih dulu. **Skrip tidak terjadwal otomatis.** Jadwalkan terpisah (misalnya Task Scheduler), simpan backup di luar web root dengan akses terbatas, dan uji pemulihan ke database kosong terisolasi. Cadangkan gambar produk secara terpisah.
 
 Jangan unggah `.env`, dump SQL, atau berkas cadangan berisi data pelanggan ke repositori. Untuk penggunaan publik, periksa konfigurasi sesi, HTTPS, hak akses berkas, dan integrasi merchant sebelum membuka aplikasi ke jaringan. Fitur pergantian role tersedia bagi Owner dan dapat membuka sesi akun aktif lain; batasi akses akun Owner.
 
@@ -265,4 +311,7 @@ Jangan unggah `.env`, dump SQL, atau berkas cadangan berisi data pelanggan ke re
 | Migrasi gagal tersambung ke MySQL | Pastikan MySQL aktif, basis data sudah dibuat, `pdo_mysql` aktif, dan `DB_*` di `.env` benar; lalu jalankan `php artisan config:clear`. |
 | Tampilan tanpa CSS atau muncul error Vite manifest | Jalankan `npm ci` dan `npm run build`; untuk mode pengembangan, jalankan `npm run dev`. |
 | Tidak bisa login setelah migrasi | Instalasi baru belum memiliki akun. Isi `SEED_DEFAULT_PASSWORD` lalu jalankan `php artisan db:seed` **hanya pada basis data yang memang ingin diberi akun contoh**. |
+| Lupa password akun staf | Minta Owner mereset dari `/roles` → **Reset Password**. Pengguna yang masih bisa login dapat memakai `/password`. Tidak ada reset melalui email. |
+| `node --test tests/js` gagal "test failed" | Sebutkan berkas uji secara eksplisit: `node --test tests/js/xss.test.mjs tests/js/inventory-deletion.test.mjs`. |
+| PHPUnit/Artisan berhenti di `platform_check.php` | PHP CLI yang dipakai masih di bawah 8.3. Panggil PHP 8.3+ secara eksplisit atau urutkan PATH-nya lebih dulu. |
 | Gambar produk gagal disimpan/ditampilkan | Periksa izin tulis `public/assets/produk/` dan pastikan `APP_URL` sesuai alamat situs. Untuk gambar dari versi lama di `storage/app/public/`, jalankan `php artisan storage:link`. |
