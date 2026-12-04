@@ -721,11 +721,12 @@ async function submitAdjustStock(e) {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': token
             },
             body: JSON.stringify(payload)
         });
-        const res = await resp.json();
+        const res = await readJsonResponse(resp);
         if (!res.success) throw new Error(res.message);
         showToast(res.message, 'success');
         closeModal('adjustStockModal');
@@ -757,8 +758,10 @@ async function openStockHistoryModal(id, name, unit) {
     openModal('stockHistoryModal');
 
     try {
-        const resp = await fetch('{{ url("api/inventory") }}/' + id + '/history');
-        const res = await resp.json();
+        const resp = await fetch('{{ url("api/inventory") }}/' + id + '/history', {
+            headers: { 'Accept': 'application/json' }
+        });
+        const res = await readJsonResponse(resp);
         if (!res.success) throw new Error(res.message);
 
         const items = res.movements || res.history || [];
@@ -864,11 +867,12 @@ async function submitPhysicalStock(e) {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': token
             },
             body: JSON.stringify(payload)
         });
-        const res = await resp.json();
+        const res = await readJsonResponse(resp);
         if (!res.success) throw new Error(res.message);
         showToast(res.message, 'success');
         closeModal('physicalStockModal');
@@ -891,11 +895,12 @@ async function submitCategory(e) {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': token
             },
             body: JSON.stringify(payload)
         });
-        const res = await resp.json();
+        const res = await readJsonResponse(resp);
         if (!res.success) throw new Error(res.message);
         showToast(res.message, 'success');
         closeModal('categoryModal');

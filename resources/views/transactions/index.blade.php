@@ -222,8 +222,10 @@
 <script>
 async function openReprintModal(id) {
     try {
-        const resp = await fetch(`{{ url('api/transactions') }}/${id}`);
-        const data = await resp.json();
+        const resp = await fetch(`{{ url('api/transactions') }}/${id}`, {
+            headers: { 'Accept': 'application/json' }
+        });
+        const data = await readJsonResponse(resp);
         if (data.success && data.transaction) {
             const tx = data.transaction;
             if (!tx.store && data.store) tx.store = data.store;
@@ -263,11 +265,12 @@ async function handleVoidSubmit(e) {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': window.csrfToken
             },
             body: JSON.stringify({ transaction_id: transId, void_reason: reason })
         });
-        const res = await resp.json();
+        const res = await readJsonResponse(resp);
         if (res.success) {
             showToast(res.message, 'success');
             closeModal('voidModal');

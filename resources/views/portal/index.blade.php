@@ -565,8 +565,10 @@ async function openPaymentHistory(id, invoice) {
     openModal('historyModal');
 
     try {
-        const resp = await fetch('{{ url("api/receivables") }}/' + id + '/history');
-        const res = await resp.json();
+        const resp = await fetch('{{ url("api/receivables") }}/' + id + '/history', {
+            headers: { 'Accept': 'application/json' }
+        });
+        const res = await readJsonResponse(resp);
         if (!res.success) throw new Error(res.message);
 
         const rec = res.receivable || {};

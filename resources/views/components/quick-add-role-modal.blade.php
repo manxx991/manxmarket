@@ -100,6 +100,7 @@ async function handleQuickAddRole(e) {
     };
 
     const submitBtn = document.getElementById('quickAddRoleSubmitBtn');
+    const originalBtnText = submitBtn.textContent;
     submitBtn.disabled = true;
     submitBtn.textContent = 'Menyimpan...';
 
@@ -111,11 +112,12 @@ async function handleQuickAddRole(e) {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': csrf
             },
             body: JSON.stringify(payload)
         });
-        const res = await resp.json();
+        const res = await readJsonResponse(resp);
         if (res.success) {
             closeModal('quickAddRoleModal');
 
@@ -155,7 +157,8 @@ async function handleQuickAddRole(e) {
             }
         } else {
             if (typeof showToast === 'function') {
-                showToast(res.message || 'Gagal menambahkan role.', 'error');
+                const fieldError = res.errors ? Object.values(res.errors)[0] : null;
+                showToast(fieldError ? [].concat(fieldError)[0] : (res.message || 'Gagal menambahkan role.'), 'error');
             }
         }
     } catch (err) {
@@ -164,7 +167,7 @@ async function handleQuickAddRole(e) {
         }
     } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Simpan Role Baru';
+        submitBtn.textContent = originalBtnText;
     }
 }
 </script>

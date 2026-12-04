@@ -236,24 +236,24 @@
                 </div>
             </div>
             <div>
-                <label class="font-bold block text-text-main dark:text-white mb-1.5">Nama Lengkap / Nama Toko *</label>
+                <label class="font-bold block text-text-main dark:text-white mb-1.5" for="userName">Nama Lengkap / Nama Toko *</label>
                 <input type="text" id="userName" class="w-full px-3.5 py-2.5 rounded-xl bg-background-canvas dark:bg-slate-800 border border-border-subtle dark:border-slate-700 text-text-main dark:text-white outline-none focus:border-blue-500" required>
             </div>
             <div>
-                <label class="font-bold block text-text-main dark:text-white mb-1.5">Username Login *</label>
+                <label class="font-bold block text-text-main dark:text-white mb-1.5" for="userUsername">Username Login *</label>
                 <input type="text" id="userUsername" class="w-full px-3.5 py-2.5 rounded-xl bg-background-canvas dark:bg-slate-800 border border-border-subtle dark:border-slate-700 text-text-main dark:text-white font-mono outline-none focus:border-blue-500" required>
             </div>
             <div>
-                <label class="font-bold block text-text-main dark:text-white mb-1.5">Password *</label>
+                <label class="font-bold block text-text-main dark:text-white mb-1.5" for="userPassword">Password *</label>
                 <input type="password" id="userPassword" class="w-full px-3.5 py-2.5 rounded-xl bg-background-canvas dark:bg-slate-800 border border-border-subtle dark:border-slate-700 text-text-main dark:text-white font-mono outline-none focus:border-blue-500" required>
             </div>
             <div>
-                <label class="font-bold block text-text-main dark:text-white mb-1.5">Nomor WhatsApp / HP</label>
+                <label class="font-bold block text-text-main dark:text-white mb-1.5" for="userPhone">Nomor WhatsApp / HP</label>
                 <input type="text" id="userPhone" class="w-full px-3.5 py-2.5 rounded-xl bg-background-canvas dark:bg-slate-800 border border-border-subtle dark:border-slate-700 text-text-main dark:text-white font-mono outline-none focus:border-blue-500">
             </div>
             @if($userRole === 'owner')
                 <div id="plafonContainer" class="hidden">
-                    <label class="font-bold block text-text-main dark:text-white mb-1.5">Plafon Kredit Belanja Tempo (Rp)</label>
+                    <label class="font-bold block text-text-main dark:text-white mb-1.5" for="userCreditLimit">Plafon Kredit Belanja Tempo (Rp)</label>
                     <input type="number" id="userCreditLimit" value="0" step="50000" class="w-full px-3.5 py-2.5 rounded-xl bg-background-canvas dark:bg-slate-800 border border-border-subtle dark:border-slate-700 font-mono font-bold text-secondary dark:text-blue-400 outline-none focus:border-blue-500">
                 </div>
             @else
@@ -419,6 +419,7 @@ async function submitAddUser(e) {
     e.preventDefault();
     const token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
     const submitBtn = e.target.querySelector('button[type="submit"]');
+    const originalBtnText = submitBtn ? submitBtn.textContent : 'Simpan Akun';
     if (submitBtn) {
         submitBtn.disabled = true;
         submitBtn.textContent = 'Menyimpan...';
@@ -438,12 +439,16 @@ async function submitAddUser(e) {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': token
             },
             body: JSON.stringify(payload)
         });
-        const res = await resp.json();
-        if (!res.success) throw new Error(res.message);
+        const res = await readJsonResponse(resp);
+        if (!resp.ok || !res.success) {
+            const fieldError = res.errors ? Object.values(res.errors)[0] : null;
+            throw new Error(fieldError ? [].concat(fieldError)[0] : (res.message || 'Gagal menyimpan akun baru.'));
+        }
         
         closeModal('addUserModal');
         e.target.reset();
@@ -516,7 +521,7 @@ async function submitAddUser(e) {
     } finally {
         if (submitBtn) {
             submitBtn.disabled = false;
-            submitBtn.textContent = 'Daftarkan Akun';
+            submitBtn.textContent = originalBtnText;
         }
     }
 }
@@ -613,7 +618,7 @@ async function submitResetPassword(e) {
                 password_confirmation: confirm.value
             })
         });
-        const res = await resp.json().catch(() => ({}));
+        const res = await readJsonResponse(resp);
         if (!resp.ok || !res.success) throw new Error(res.message || 'Gagal mereset password akun.');
 
         closeModal('resetPasswordModal');
@@ -751,7 +756,7 @@ async function executeToggleActive() {
                 'X-CSRF-TOKEN': token
             }
         });
-        const res = await resp.json();
+        const res = await readJsonResponse(resp);
         if (!resp.ok || !res.success) throw new Error(res.message || 'Gagal mengubah status akun.');
 
         closeModal('confirmToggleActiveModal');

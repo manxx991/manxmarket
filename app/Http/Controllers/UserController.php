@@ -67,6 +67,19 @@ class UserController extends Controller
             'role' => 'required|string|in:owner,kasir,gudang,pembeli',
             'phone' => 'nullable|string|max:30',
             'credit_limit' => 'nullable|numeric|min:0',
+        ], [
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'username.required' => 'Username wajib diisi.',
+            'username.min' => 'Username minimal 3 karakter.',
+            'username.max' => 'Username maksimal 30 karakter.',
+            'username.regex' => 'Username hanya boleh huruf kecil, angka, titik, garis bawah, dan strip.',
+            'username.unique' => 'Username ini sudah dipakai akun lain.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 6 karakter.',
+            'role.required' => 'Role akun wajib dipilih.',
+            'role.in' => 'Role akun tidak dikenali.',
+            'credit_limit.numeric' => 'Plafon kredit harus berupa angka.',
+            'credit_limit.min' => 'Plafon kredit tidak boleh negatif.',
         ]);
 
         $creditLimit = ($validated['role'] === 'pembeli')

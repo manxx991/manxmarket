@@ -119,6 +119,29 @@ function escapeHtml(str) {
         .replace(/'/g, '&#039;');
 }
 
+// Baca balasan fetch() sebagai JSON tanpa meledak saat server mengirim HTML.
+// Balasan non-JSON (redirect login, halaman error, 419 CSRF) diubah menjadi
+// objek gagal yang aman sehingga UI bisa menampilkan pesan, bukan
+// "Unexpected token '<'".
+async function readJsonResponse(resp) {
+    const raw = await resp.text();
+    if (!raw) {
+        return { success: false, message: 'Server tidak mengirim data. Muat ulang halaman lalu coba lagi.' };
+    }
+    try {
+        return JSON.parse(raw);
+    } catch {
+        if (resp.status === 419 || resp.redirected) {
+            return { success: false, message: 'Sesi berakhir. Muat ulang halaman lalu coba lagi.' };
+        }
+        if (resp.status === 403) {
+            return { success: false, message: 'Anda tidak memiliki izin untuk tindakan ini.' };
+        }
+        return { success: false, message: 'Server membalas dengan format tak terduga. Muat ulang halaman lalu coba lagi.' };
+    }
+}
+window.readJsonResponse = readJsonResponse;
+
 // EMVCo QRIS CCITT-16 Checksum Calculation
 function crc16_ccitt(str) {
     let crc = 0xFFFF;
@@ -2201,11 +2224,12 @@ class PosEngine {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'Accept': 'application/json',
                     'X-CSRF-TOKEN': window.csrfToken || ''
                 },
                 body: JSON.stringify(payload)
             });
-            const result = await resp.json();
+            const result = await readJsonResponse(resp);
             if (!result.success) {
                 throw new Error(result.message || 'Gagal memproses transaksi.');
             }
